@@ -1,0 +1,56 @@
+# Entornos y cachés de Python/Jupyter.
+.venv/
+.venv-*/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# Credenciales y configuración propia de cada equipo.
+.env
+.env.*
+!.env.example
+!.env.*.example
+config_local.py
+*.pem
+*.key
+.aws/
+.my.cnf
+.mylogin.cnf
+.envrc
+.vscode/
+.idea/
+
+# Temporales, registros locales y marcadores de descargas.
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+.~lock.*#
+.DS_Store
+.complete/
+*.log
+# Las evidencias de la entrega se conservan.
+!webPruebas/verificacion/*.log
+webPruebas/verificacion/*_local.json
+
+# Datos de ejecución de MySQL. No excluir los scripts SQL de inicialización.
+mysql_data/
+mysql_datos/
+mysqld-data/
+mysql/data/
+mysql-files/
+*.pid
+*.sock
+*.sock.lock
+ibdata*
+ib_logfile*
+undo_*
+\#innodb_*/

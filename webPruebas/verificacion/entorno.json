@@ -1,0 +1,32 @@
+{
+  "fecha_utc": "2026-12-01T11:35:10.054192+00:00",
+  "python": "3.14.10",
+  "interprete": "/home/lucas/Documentos/master ciberseguridad/Hacking Ético/Pruebas de Evaluación a Distancia/Trabajo Final/Code/webPruebas/.venv/bin/python",
+  "entorno_virtual": true,
+  "requisitos": [
+    {
+      "paquete": "Flask",
+      "requerida": "3.1.3",
+      "instalada": "3.1.3",
+      "correcta": true
+    },
+    {
+      "paquete": "mysql-connector-python",
+      "requerida": "9.5.0",
+      "instalada": null,
+      "correcta": false
+    }
+  ],
+  "pip_check": {
+    "correcto": true,
+    "salida": "No broken requirements found.",
+    "stderr": "WARNING: The directory '/home/lucas/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag."
+  },
+  "base_datos": {
+    "comprobada": true,
+    "http": 503,
+    "disponible": false,
+    "mensaje": "Base de datos no disponible. Comprueba las dependencias, el servidor y la inicialización indicados en README.md."
+  },
+  "correcto": false
+}

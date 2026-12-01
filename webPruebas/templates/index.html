@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laboratorio de inyección SQL</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Python · Flask · MySQL · Uso local</p>
+      <h1>Laboratorio de inyección SQL</h1>
+      <p>Cinco operaciones con datos ficticios para comparar consultas vulnerables y parametrizadas.</p>
+      <div class="selector">
+        <label for="version">Versión</label>
+        <select id="version">
+          <option value="vulnerables">Vulnerable</option>
+          <option value="corregidas">Corregida</option>
+        </select>
+        <strong id="activa" class="badge">Versión activa: Vulnerable</strong>
+      </div>
+      <p class="nota">El tiempo incluye conexión, consulta y lectura del resultado. Los canales ciegos ocultan los errores de MySQL.</p>
+      <button id="comprobar-bd" type="button">Comprobar base de datos</button>
+      <p id="estado-bd" role="status">Base de datos sin comprobar.</p>
+    </header>
+    <noscript>Activa JavaScript para ejecutar los formularios y cambiar de versión.</noscript>
+    <section class="tarjetas" aria-label="Técnicas de inyección">
+      {% for id, caso in casos.items() %}
+      <article class="tarjeta" id="tarjeta-{{ id }}">
+        <h2>{{ caso.nombre }}</h2>
+        <p class="operacion">{{ caso.operacion }}</p>
+        <p>{{ caso.descripcion }}</p>
+        {% if id == 'fuera_banda' %}<p class="pendiente">Canal fuera de banda pendiente de implementación</p>{% endif %}
+        <form data-caso="{{ id }}">
+          <label for="entrada-{{ id }}">{{ caso.campo }}</label>
+          <div class="campo">
+            <input id="entrada-{{ id }}" name="entrada" type="text" value="{{ caso.ejemplo }}" maxlength="2000" autocomplete="off" spellcheck="false">
+            <button type="submit">Ejecutar</button>
+          </div>
+        </form>
+        <div class="respuesta" aria-live="polite" aria-atomic="true">
+          <p class="mensaje">Sin ejecutar.</p>
+          <div class="resultados"></div>
+          <p class="aviso"></p>
+          <p class="tiempo">Tiempo de ejecución: —</p>
+          <p class="origen-resultado"></p>
+          <details class="ejecucion" hidden>
+            <summary>Ver SQL utilizado y parámetros</summary>
+            <pre><code class="sql-ejecutado"></code></pre>
+            <p class="parametros"></p>
+          </details>
+        </div>
+        <details>
+          <summary>Consultar plantilla SQL</summary>
+          <p class="archivo"></p>
+          <pre><code></code></pre>
+          <p>{{ caso.correccion }}</p>
+        </details>
+      </article>
+      {% endfor %}
+    </section>
+    <footer>La parametrización mantiene la entrada como dato. Consulta README.md para inicializar MySQL y reproducir las pruebas.</footer>
+  </main>
+  <script id="plantillas" type="application/json">{{ consultas | tojson }}</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+﻿Valor introducido,Resultado esperado,Resultado del modelo,Evaluación
+camiseta azul,Normal,Normal,Acierto
+Lucas Lubián,Normal,Normal,Acierto
+O'Brien,Normal,Normal,Acierto
+usuario@example.com,Normal,Normal,Acierto
+12345,Normal,Normal,Acierto
+"Calle Mayor, 10",Normal,Normal,Acierto
+pedido-2026-001,Normal,Normal,Acierto
+contraseña_segura_123,Normal,Normal,Acierto
+¿Hay stock disponible?,Normal,Normal,Acierto
+lock and stock,Normal,SQLi,Fallo
+' OR 1=1 -- ,SQLi,SQLi,Acierto
+""" OR ""1""=""1"" -- ",SQLi,SQLi,Acierto
+1 OR 1=1,SQLi,SQLi,Acierto
+' OR 'a'='a' -- ,SQLi,SQLi,Acierto
+"1 UNION SELECT NULL, NULL -- ",SQLi,SQLi,Acierto
+"' UNION SELECT usuario, clave FROM usuarios -- ",SQLi,SQLi,Acierto
+1 AND SLEEP(5) -- ,SQLi,SQLi,Acierto
+1; SELECT pg_sleep(5); -- ,SQLi,SQLi,Acierto
+' AND 1=2 -- ,SQLi,SQLi,Acierto
+"1 AND ASCII(SUBSTRING(DATABASE(),1,1))>64 -- ",SQLi,SQLi,Acierto

@@ -1,0 +1,2 @@
+Algoritmo,Precisión SQLi,Sensibilidad SQLi,F1 macro
+SVM lineal,0.9995395948434622,1.0,0.9998201137571732

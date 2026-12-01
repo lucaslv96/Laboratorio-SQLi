@@ -1,0 +1,22 @@
+name: webpruebas-sqli
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: RootSoloLaboratorio_2026!
+    ports:
+      - "127.0.0.1:3307:3306"
+    command: ["--local-infile=OFF", "--mysqlx=OFF", "--secure-file-priv=NULL"]
+    volumes:
+      - mysql_datos:/var/lib/mysql
+      - ./database/inicializar.sql:/docker-entrypoint-initdb.d/01-inicializar.sql:ro,Z
+      - ./database/datos.sql:/docker-entrypoint-initdb.d/02-datos.sql:ro,Z
+      - ./database/usuario_contenedor.sql:/docker-entrypoint-initdb.d/03-usuario.sql:ro,Z
+    healthcheck:
+      test: ["CMD", "mysql", "--protocol=socket", "-usqli_lab", "-pSoloLaboratorio_2026!", "-e", "SELECT COUNT(*) FROM sqli_laboratorio.productos; SELECT COUNT(*) FROM sqli_laboratorio.usuarios; SELECT COUNT(*) FROM sqli_laboratorio.informes;"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 20s
+volumes:
+  mysql_datos:

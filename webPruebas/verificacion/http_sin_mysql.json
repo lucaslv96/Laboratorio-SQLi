@@ -1,0 +1,214 @@
+[
+  {
+    "ruta": "/",
+    "http": 200
+  },
+  {
+    "ruta": "/static/app.js",
+    "http": 200
+  },
+  {
+    "ruta": "/static/style.css",
+    "http": 200
+  },
+  {
+    "ruta": "/api/estado",
+    "http": 503,
+    "respuesta": {
+      "disponible": false,
+      "mensaje": "Base de datos no disponible. Comprueba las dependencias, el servidor y la inicialización indicados en README.md."
+    }
+  },
+  {
+    "ruta": "/api/ejecutar",
+    "version": "vulnerables",
+    "caso": "errores",
+    "http": 503,
+    "respuesta": {
+      "caso": "errores",
+      "codigo": "base_no_disponible",
+      "columnas": [],
+      "error": true,
+      "filas": [],
+      "mensaje": "Base de datos no disponible. Comprueba el entorno y la inicialización.",
+      "parametros": null,
+      "sql": "SELECT id, nombre, precio FROM productos WHERE id = 1;",
+      "tiempo_ms": 0.17,
+      "version": "vulnerables"
+    }
+  },
+  {
+    "ruta": "/api/ejecutar",
+    "version": "vulnerables",
+    "caso": "union",
+    "http": 503,
+    "respuesta": {
+      "caso": "union",
+      "codigo": "base_no_disponible",
+      "columnas": [],
+      "error": true,
+      "filas": [],
+      "mensaje": "Base de datos no disponible. Comprueba el entorno y la inicialización.",
+      "parametros": null,
+      "sql": "SELECT nombre, precio FROM productos WHERE categoria = 'perifericos';",
+      "tiempo_ms": 0.16,
+      "version": "vulnerables"
+    }
+  },
+  {
+    "ruta": "/api/ejecutar",
+    "version": "vulnerables",
+    "caso": "fuera_banda",
+    "http": 503,
+    "respuesta": {
+      "aviso": "Este formulario consulta informes. El canal fuera de banda está pendiente de implementación: no hay receptor ni salida MySQL demostrada. Consulta el README.",
+      "caso": "fuera_banda",
+      "codigo": "base_no_disponible",
+      "columnas": [],
+      "error": true,
+      "filas": [],
+      "mensaje": "Base de datos no disponible. Comprueba el entorno y la inicialización.",
+      "parametros": null,
+      "sql": "SELECT titulo, resumen FROM informes WHERE id = 1;",
+      "tiempo_ms": 0.17,
+      "version": "vulnerables"
+    }
+  },
+  {
+    "ruta": "/api/ejecutar",
+    "version": "vulnerables",
+    "caso": "booleana",
+    "http": 503,
+    "respuesta": {
+      "caso": "booleana",
+      "codigo": "base_no_disponible",
+      "columnas": [],
+      "error": true,
+      "filas": [],
+      "mensaje": "Base de datos no disponible. Comprueba el entorno y la inicialización.",
+      "parametros": null,
+      "sql": "SELECT 1 FROM usuarios WHERE nombre = 'ana' LIMIT 1;",
+      "tiempo_ms": 0.18,
+      "version": "vulnerables"
+    }
+  },
+  {
+    "ruta": "/api/ejecutar",
+    "version": "vulnerables",
+    "caso": "temporal",
+    "http": 503,
+    "respuesta": {
+      "caso": "temporal",
+      "codigo": "base_no_disponible",
+      "columnas": [],
+      "error": true,
+      "filas": [],
+      "mensaje": "Base de datos no disponible. Comprueba el entorno y la inicialización.",
+      "parametros": null,
+      "sql": "SELECT EXISTS(SELECT 1 FROM usuarios WHERE email = 'ana@example.test') AS existe;",
+      "tiempo_ms": 0.15,
+      "version": "vulnerables"
+    }
+  },
+  {
+    "ruta": "/api/ejecutar",
+    "version": "corregidas",
+    "caso": "errores",
+    "http": 503,
+    "respuesta": {
+      "caso": "errores",
+      "codigo": "base_no_disponible",
+      "columnas": [],
+      "error": true,
+      "filas": [],
+      "mensaje": "Base de datos no disponible. Comprueba el entorno y la inicialización.",
+      "parametros": [
+        "1"
+      ],
+      "sql": "SELECT id, nombre, precio FROM productos WHERE CAST(id AS CHAR) = %s;",
+      "tiempo_ms": 0.15,
+      "version": "corregidas"
+    }
+  },
+  {
+    "ruta": "/api/ejecutar",
+    "version": "corregidas",
+    "caso": "union",
+    "http": 503,
+    "respuesta": {
+      "caso": "union",
+      "codigo": "base_no_disponible",
+      "columnas": [],
+      "error": true,
+      "filas": [],
+      "mensaje": "Base de datos no disponible. Comprueba el entorno y la inicialización.",
+      "parametros": [
+        "perifericos"
+      ],
+      "sql": "SELECT nombre, precio FROM productos WHERE categoria = %s;",
+      "tiempo_ms": 0.15,
+      "version": "corregidas"
+    }
+  },
+  {
+    "ruta": "/api/ejecutar",
+    "version": "corregidas",
+    "caso": "fuera_banda",
+    "http": 503,
+    "respuesta": {
+      "aviso": "Este formulario consulta informes. El canal fuera de banda está pendiente de implementación: no hay receptor ni salida MySQL demostrada. Consulta el README.",
+      "caso": "fuera_banda",
+      "codigo": "base_no_disponible",
+      "columnas": [],
+      "error": true,
+      "filas": [],
+      "mensaje": "Base de datos no disponible. Comprueba el entorno y la inicialización.",
+      "parametros": [
+        "1"
+      ],
+      "sql": "SELECT titulo, resumen FROM informes WHERE CAST(id AS CHAR) = %s;",
+      "tiempo_ms": 0.15,
+      "version": "corregidas"
+    }
+  },
+  {
+    "ruta": "/api/ejecutar",
+    "version": "corregidas",
+    "caso": "booleana",
+    "http": 503,
+    "respuesta": {
+      "caso": "booleana",
+      "codigo": "base_no_disponible",
+      "columnas": [],
+      "error": true,
+      "filas": [],
+      "mensaje": "Base de datos no disponible. Comprueba el entorno y la inicialización.",
+      "parametros": [
+        "ana"
+      ],
+      "sql": "SELECT 1 FROM usuarios WHERE nombre = %s LIMIT 1;",
+      "tiempo_ms": 0.16,
+      "version": "corregidas"
+    }
+  },
+  {
+    "ruta": "/api/ejecutar",
+    "version": "corregidas",
+    "caso": "temporal",
+    "http": 503,
+    "respuesta": {
+      "caso": "temporal",
+      "codigo": "base_no_disponible",
+      "columnas": [],
+      "error": true,
+      "filas": [],
+      "mensaje": "Base de datos no disponible. Comprueba el entorno y la inicialización.",
+      "parametros": [
+        "ana@example.test"
+      ],
+      "sql": "SELECT EXISTS(SELECT 1 FROM usuarios WHERE email = %s) AS existe;",
+      "tiempo_ms": 0.16,
+      "version": "corregidas"
+    }
+  }
+]

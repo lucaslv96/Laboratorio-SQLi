@@ -1,0 +1,74 @@
+[
+  {
+    "comprobacion": "entorno",
+    "comando": [
+      "/home/lucas/Documentos/master ciberseguridad/Hacking Ético/Pruebas de Evaluación a Distancia/Trabajo Final/Code/webPruebas/.venv/bin/python",
+      "verificar_entorno.py",
+      "--base-datos",
+      "--salida",
+      "/home/lucas/Documentos/master ciberseguridad/Hacking Ético/Pruebas de Evaluación a Distancia/Trabajo Final/Code/webPruebas/verificacion/entorno.json"
+    ],
+    "entorno_adicional": {},
+    "codigo_salida": 1,
+    "log": "verificacion/entorno.log"
+  },
+  {
+    "comprobacion": "integracion_mysql",
+    "comando": [
+      "/home/lucas/Documentos/master ciberseguridad/Hacking Ético/Pruebas de Evaluación a Distancia/Trabajo Final/Code/webPruebas/.venv/bin/python",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests",
+      "-p",
+      "test_integracion.py",
+      "-v"
+    ],
+    "entorno_adicional": {
+      "SQLI_INTEGRACION": "1"
+    },
+    "codigo_salida": 1,
+    "log": "verificacion/integracion_mysql.log"
+  },
+  {
+    "comprobacion": "pruebas_aplicacion",
+    "comando": [
+      "/home/lucas/Documentos/master ciberseguridad/Hacking Ético/Pruebas de Evaluación a Distancia/Trabajo Final/Code/webPruebas/.venv/bin/python",
+      "-W",
+      "error::ResourceWarning",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests",
+      "-v"
+    ],
+    "entorno_adicional": {},
+    "codigo_salida": 0,
+    "log": "verificacion/pruebas_aplicacion.log"
+  },
+  {
+    "comprobacion": "javascript",
+    "comando": [
+      "node",
+      "--check",
+      "static/app.js"
+    ],
+    "entorno_adicional": {},
+    "codigo_salida": 0,
+    "log": "verificacion/javascript.log"
+  },
+  {
+    "comprobacion": "compose",
+    "comando": [
+      "docker",
+      "compose",
+      "config",
+      "--quiet"
+    ],
+    "entorno_adicional": {},
+    "codigo_salida": 0,
+    "log": "verificacion/compose.log"
+  }
+]

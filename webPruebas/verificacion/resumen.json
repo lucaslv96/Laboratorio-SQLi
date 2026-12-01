@@ -1,0 +1,53 @@
+{
+  "fecha_utc": "2026-12-01T11:35:46.162871+00:00",
+  "pruebas_sin_mysql": {
+    "superadas": 16,
+    "integracion_omitida": 10,
+    "log": "pruebas_aplicacion.log"
+  },
+  "integracion_activada": {
+    "casos_ejecutados": 0,
+    "errores_preparacion": 1,
+    "log": "integracion_mysql.log"
+  },
+  "http_sin_dobles": {
+    "pagina": 200,
+    "recursos_estaticos": 200,
+    "estado_bd": 503,
+    "peticiones_formularios": 10,
+    "resultado": "503 base_no_disponible en los diez casos"
+  },
+  "validaciones_sintacticas": {
+    "javascript": true,
+    "compose": true
+  },
+  "mysql_real_validado": false,
+  "navegador_validado": false,
+  "fuera_banda_implementado": false,
+  "bloqueos": [
+    "Falta mysql-connector-python==9.5.0; pip no puede resolver el servidor de paquetes.",
+    "Solo se encuentra instalado el cliente MySQL; no hay servidor MySQL instalado.",
+    "La sesión restringe sockets locales y el acceso al daemon Docker."
+  ],
+  "copia_inicial": "estado_inicial_20261201_122615.zip",
+  "copia_sha256": "8957fd3282d7b15b3aec347de76e83596a4f27218a1f14bc1a26369f6583eac0",
+  "archivos_modificados": [
+    "app.py",
+    "config_local.example.py",
+    "consultas/__init__.py",
+    "database/conexion.py",
+    "database/datos.sql",
+    "database/inicializar.sql",
+    "static/app.js",
+    "templates/index.html"
+  ],
+  "archivos_nuevos": [
+    "README.md",
+    "compose.yaml",
+    "database/usuario_contenedor.sql",
+    "tests/test_aplicacion.py",
+    "tests/test_conexion.py",
+    "tests/test_integracion.py",
+    "verificar_entorno.py"
+  ]
+}

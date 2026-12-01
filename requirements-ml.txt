@@ -1,0 +1,4 @@
+# Dependencias directas del experimento; versiones importadas en Python 3.14.10.
+pandas==3.0.6
+scikit-learn==1.9.1
+matplotlib==3.11.2

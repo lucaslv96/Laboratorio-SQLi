@@ -1,0 +1,31 @@
+test_booleana_sin_coincidencias (test_aplicacion.AplicacionTests.test_booleana_sin_coincidencias) ... ok
+test_entradas_invalidas_no_ejecutan_sql (test_aplicacion.AplicacionTests.test_entradas_invalidas_no_ejecutan_sql) ... ok
+test_errores_solo_se_exponen_en_caso_vulnerable_por_errores (test_aplicacion.AplicacionTests.test_errores_solo_se_exponen_en_caso_vulnerable_por_errores) ... ok
+test_errores_sql_no_se_confunden_con_fallo_de_conexion (test_aplicacion.AplicacionTests.test_errores_sql_no_se_confunden_con_fallo_de_conexion) ... ok
+test_estado_no_inventa_una_conexion_correcta (test_aplicacion.AplicacionTests.test_estado_no_inventa_una_conexion_correcta) ... ok
+test_filas_y_sql_de_cada_formulario (test_aplicacion.AplicacionTests.test_filas_y_sql_de_cada_formulario) ... ok
+test_json_malformado_y_peticion_grande (test_aplicacion.AplicacionTests.test_json_malformado_y_peticion_grande) ... ok
+test_pagina_y_recursos (test_aplicacion.AplicacionTests.test_pagina_y_recursos) ... ok
+test_rutas_no_permiten_leer_sql_arbitrario (test_aplicacion.AplicacionTests.test_rutas_no_permiten_leer_sql_arbitrario) ... ok
+test_conexion_rechaza_destinos_externos_antes_de_importar_driver (test_aplicacion.ConsultasTests.test_conexion_rechaza_destinos_externos_antes_de_importar_driver) ... ok
+test_parametros_separados_y_cursor_preparado_en_cinco_casos (test_aplicacion.ConsultasTests.test_parametros_separados_y_cursor_preparado_en_cinco_casos) ... ok
+test_version_vulnerable_incorpora_la_entrada (test_aplicacion.ConsultasTests.test_version_vulnerable_incorpora_la_entrada) ... ok
+test_error_de_consulta_cierra_la_sesion (test_conexion.ConexionTests.test_error_de_consulta_cierra_la_sesion) ... ok
+test_fallo_al_conectar_se_distingue_de_error_sql (test_conexion.ConexionTests.test_fallo_al_conectar_se_distingue_de_error_sql) ... ok
+test_sesion_limitada_y_cierre (test_conexion.ConexionTests.test_sesion_limitada_y_cierre) ... ok
+test_socket_local_configurable (test_conexion.ConexionTests.test_socket_local_configurable) ... ok
+test_01_datos_iniciales (test_integracion.IntegracionMySQLTests.test_01_datos_iniciales) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_02_operaciones_normales_en_las_dos_versiones (test_integracion.IntegracionMySQLTests.test_02_operaciones_normales_en_las_dos_versiones) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_03_sin_coincidencias_y_apostrofo_literal (test_integracion.IntegracionMySQLTests.test_03_sin_coincidencias_y_apostrofo_literal) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_04_error_sql_y_correccion (test_integracion.IntegracionMySQLTests.test_04_error_sql_y_correccion) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_05_error_con_dato_ficticio_y_correccion (test_integracion.IntegracionMySQLTests.test_05_error_con_dato_ficticio_y_correccion) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_06_union_y_correccion (test_integracion.IntegracionMySQLTests.test_06_union_y_correccion) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_07_condiciones_booleanas_y_correccion (test_integracion.IntegracionMySQLTests.test_07_condiciones_booleanas_y_correccion) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_08_retardo_condicionado_y_correccion (test_integracion.IntegracionMySQLTests.test_08_retardo_condicionado_y_correccion) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_09_consulta_informes_y_correccion_sin_afirmar_fuera_banda (test_integracion.IntegracionMySQLTests.test_09_consulta_informes_y_correccion_sin_afirmar_fuera_banda) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_10_usuario_solo_lectura_y_sentencias_apiladas_bloqueadas (test_integracion.IntegracionMySQLTests.test_10_usuario_solo_lectura_y_sentencias_apiladas_bloqueadas) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.063s
+
+OK (skipped=10)
