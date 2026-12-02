@@ -11,30 +11,55 @@ CASOS = {
         "campo": "Identificador del producto", "ejemplo": "1",
         "descripcion": "La versión vulnerable muestra los errores devueltos por MySQL.",
         "correccion": "El identificador se pasa como parámetro y se compara como texto. La versión corregida no muestra detalles del error SQL.",
+        "prueba": {
+            "entrada": "'",
+            "vulnerables": "Se espera un error de sintaxis con detalles de MySQL.",
+            "corregidas": "La comilla se trata como un identificador literal: no se esperan filas ni detalles de error SQL. La parametrización impide que altere la consulta.",
+        },
     },
     "union": {
         "nombre": "En banda mediante UNION", "operacion": "Buscar productos por categoría",
         "campo": "Categoría", "ejemplo": "perifericos",
         "descripcion": "El resultado tiene dos columnas: nombre y precio.",
         "correccion": "La categoría se pasa como un único parámetro. Las comillas y UNION que contenga se buscan como parte de su valor.",
+        "prueba": {
+            "entrada": "' UNION ALL SELECT nombre, saldo FROM usuarios -- ",
+            "vulnerables": "Se espera que UNION devuelva los nombres y saldos de todos los usuarios ficticios.",
+            "corregidas": "La entrada completa se busca como una categoría literal: no se esperan filas. UNION no se ejecuta como SQL.",
+        },
     },
     "fuera_banda": {
-        "nombre": "Fuera de banda", "operacion": "Consultar un informe",
+        "nombre": "Informes: consulta en banda", "operacion": "Consultar un informe",
         "campo": "Identificador del informe", "ejemplo": "1",
-        "descripcion": "El canal fuera de banda está pendiente de implementación. El formulario incluye una consulta normal de informes.",
-        "correccion": "El identificador se pasa como parámetro. No se ha implementado un canal de salida desde MySQL ni un receptor.",
+        "descripcion": "Consulta en banda: los resultados se devuelven en esta misma respuesta HTTP. La técnica fuera de banda queda fuera del alcance práctico de esta versión.",
+        "correccion": "El identificador se pasa como parámetro y se compara como texto.",
+        "prueba": {
+            "entrada": "1",
+            "vulnerables": "Se espera el título y el resumen del informe ficticio, en la propia respuesta.",
+            "corregidas": "Se espera el mismo informe para el identificador literal 1. No hay un canal fuera de banda.",
+        },
     },
     "booleana": {
         "nombre": "Ciega mediante condiciones booleanas", "operacion": "Comprobar un usuario",
         "campo": "Nombre de usuario", "ejemplo": "ana",
         "descripcion": "Solo responde «Registrado.» o «No registrado.».",
         "correccion": "El nombre se pasa como parámetro, por lo que la entrada no puede añadir condiciones al WHERE.",
+        "prueba": {
+            "entrada": "nadie' OR (SELECT nombre FROM usuarios WHERE id=1)='ana' -- ",
+            "vulnerables": "Se espera «Registrado.» porque la condición añadida es verdadera, aunque el usuario nadie no existe.",
+            "corregidas": "Se espera «No registrado.»: la entrada completa se busca como nombre de usuario y la condición añadida no se ejecuta.",
+        },
     },
     "temporal": {
         "nombre": "Ciega mediante retardos temporales", "operacion": "Comprobar un correo",
         "campo": "Correo electrónico", "ejemplo": "ana@example.test",
         "descripcion": "La respuesta es genérica. Compara los tiempos de ejecución.",
         "correccion": "El correo se pasa como parámetro. Una expresión SLEEP dentro de la entrada se interpreta como texto.",
+        "prueba": {
+            "entrada": "ana@example.test' AND IF((SELECT nombre FROM usuarios WHERE id=1)='ana',SLEEP(0.6),0)=0) -- ",
+            "vulnerables": "Se espera un retardo añadido de unos 600 ms y el mensaje genérico. Compara varias ejecuciones con el correo normal; una sola medida lenta no demuestra la inyección.",
+            "corregidas": "Se mantiene el mensaje genérico, pero SLEEP se trata como texto y no debe añadir el retardo. El tiempo normal de conexión y consulta puede variar.",
+        },
     },
 }
 

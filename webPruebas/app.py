@@ -1,8 +1,9 @@
 """Laboratorio SQLi local. Ejecutar con: python app.py."""
 import os
+from datetime import datetime, timezone
 from time import perf_counter
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, abort, jsonify, render_template, request
 
 from consultas import CASOS, VERSIONES, ejecutar, plantilla, preparar
 from database.conexion import ErrorBD, ErrorConexion, conectar
@@ -43,13 +44,40 @@ def create_app(test_config=None):
                 "el servidor y la inicialización indicados en README.md."
             )), 503
 
-    @app.get("/")
-    def index():
+    def pagina(version="vulnerables", resultado=None):
         sql = {
             version: {caso: plantilla(version, caso) for caso in CASOS}
             for version in VERSIONES
         }
-        return render_template("index.html", casos=CASOS, consultas=sql)
+        return render_template("index.html", casos=CASOS, consultas=sql,
+                               version=version, resultado=resultado)
+
+    @app.get("/")
+    def index():
+        return pagina()
+
+    @app.route("/api/fuera-banda", methods=["GET", "DELETE"])
+    def receptor():
+        # Compatibilidad de URL, sin consultar ni contactar con servicios externos.
+        return jsonify(disponible=False, mensaje=(
+            "La técnica fuera de banda queda fuera del alcance práctico de esta versión. "
+            "El formulario de informes ejecuta una consulta en banda."
+        )), 410
+
+    def entrada_valida(entrada):
+        return isinstance(entrada, str) and len(entrada) <= 2000
+
+    @app.route("/consultas/<version>/<caso>", methods=["GET", "POST"])
+    def formulario(version, caso):
+        if version not in VERSIONES or caso not in CASOS:
+            abort(404)
+        if request.method == "GET":
+            return pagina(version)
+        entradas = request.form.getlist("entrada")
+        if len(entradas) != 1 or not entrada_valida(entradas[0]):
+            return "Se requiere un único campo entrada de hasta 2000 caracteres.", 400
+        respuesta, estado_http = procesar(version, caso, entradas[0])
+        return pagina(version, respuesta), estado_http
 
     @app.post("/api/ejecutar")
     def consultar():
@@ -61,12 +89,17 @@ def create_app(test_config=None):
         entrada = datos.get("entrada")
         if (not isinstance(version, str) or version not in VERSIONES
                 or not isinstance(caso, str) or caso not in CASOS
-                or not isinstance(entrada, str) or len(entrada) > 2000):
+                or not entrada_valida(entrada)):
             return jsonify(mensaje="Caso, versión o entrada no válidos."), 400
+        respuesta, estado_http = procesar(version, caso, entrada)
+        return jsonify(respuesta), estado_http
 
+    def procesar(version, caso, entrada):
         inicio = perf_counter()
         sql, parametros = preparar(version, caso, entrada)
-        respuesta = {"version": version, "caso": caso, "filas": [], "columnas": [],
+        respuesta = {"fecha": datetime.now(timezone.utc).isoformat(),
+                     "entrada": entrada, "version": version, "caso": caso,
+                     "filas": [], "columnas": [],
                      "sql": sql, "parametros": parametros}
         estado_http = 200
         try:
@@ -97,12 +130,8 @@ def create_app(test_config=None):
                 respuesta.update(mensaje="No se pudo completar la consulta. Revisa MySQL y la configuración.",
                                  error=True)
         respuesta["tiempo_ms"] = round((perf_counter() - inicio) * 1000, 2)
-        if caso == "fuera_banda":
-            respuesta["aviso"] = (
-                "Este formulario consulta informes. El canal fuera de banda está pendiente de "
-                "implementación: no hay receptor ni salida MySQL demostrada. Consulta el README."
-            )
-        return jsonify(respuesta), estado_http
+        respuesta["estado_http"] = estado_http
+        return respuesta, estado_http
 
     return app
 

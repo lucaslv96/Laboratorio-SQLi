@@ -1,199 +1,118 @@
 # webPruebas: laboratorio local de inyección SQL
 
-Aplicación didáctica para el trabajo universitario de Hacking Ético. Cinco formularios comparten una base de datos ficticia y permiten alternar entre consultas vulnerables y consultas parametrizadas. La aplicación usa Flask y MySQL; no necesita servicios de terceros para las pruebas. La instalación inicial de paquetes y de la imagen de MySQL sí requiere disponer de sus archivos o descargarlos.
+Aplicación universitaria propia de Hacking Ético, con Flask, MySQL 8.4 y datos ficticios. Conserva consultas deliberadamente vulnerables y consultas corregidas con parámetros reales. El experimento de aprendizaje automático es independiente y no interviene en la web.
 
-## Alcance y verificación
+## Instalación y arranque
 
-Esta guía detalla las prácticas de la web. La instalación completa y el experimento independiente de aprendizaje automático se describen en el [README general](../README.md).
-
-**No se ha podido validar la ejecución contra MySQL.** El entorno virtual tiene Flask 3.1.3, pero falta `mysql-connector-python==9.5.0` y no se ha podido completar su instalación. Solo se encuentra el cliente MySQL, no el servidor, y esta sesión deniega el acceso a Docker. Las evidencias anteriores se conservan en `verificacion/`; el estado de esta revisión está en [docs/verificacion.md](../docs/verificacion.md).
-
-El formulario de informes funciona como consulta SQL en el código, pero **el canal fuera de banda y su receptor no están implementados**. Cambiar el resultado con una condición o una unión en ese formulario sería una inyección en banda, no una prueba fuera de banda.
-
-## 1. Instalar y comprobar las dependencias
-
-Desde la carpeta `Code`:
+Desde `Code/`:
 
 ```bash
 cd webPruebas
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-.venv/bin/python verificar_entorno.py
-```
-
-El script compara los paquetes instalados con las versiones de `requirements.txt` y ejecuta `pip check`. Un `pip check` correcto por sí solo no demuestra que estén instalados todos los requisitos del proyecto. El script devuelve código 1 si falta alguno o no coincide su versión.
-
-Si ya existe un entorno en este equipo, se puede reutilizar. Los entornos virtuales no se distribuyen: deben crearse al copiar el proyecto a otro equipo.
-
-## 2. Inicializar la base de datos ficticia
-
-### Opción preparada: MySQL exclusivo del laboratorio en Docker
-
-```bash
+python verificar_entorno.py
 docker compose config --quiet
-docker compose up -d --wait
-.venv/bin/python verificar_entorno.py --base-datos
+bash iniciar_laboratorio.sh
+python verificar_entorno.py --base-datos
+python app.py
 ```
 
-`compose.yaml` define MySQL 8.4 y publica únicamente `127.0.0.1:3307`. Utiliza el volumen propio `webpruebas-sqli_mysql_datos`. Al crear una base vacía, la imagen ejecuta por orden los tres scripts montados: creación de base y usuario local, carga de tablas y datos, y usuario para la conexión desde el host. Este mecanismo de inicialización procede de la [imagen oficial de MySQL](https://hub.docker.com/_/mysql).
+Si ya existe `.venv`, se puede reutilizar. Abre **http://127.0.0.1:5000**. Flask escucha solo en loopback y sin depurador. Compose utiliza la imagen estándar `mysql:8.4`, publica únicamente `127.0.0.1:3307` y conserva el volumen `webpruebas-sqli_mysql_datos`. El script de arranque espera a MySQL, sin borrar datos ni aplicar SQL administrativo a volúmenes existentes.
 
-La configuración predeterminada de la aplicación coincide con ese servicio:
+Solo un volumen vacío ejecuta, por orden, `database/inicializar.sql`, `database/datos.sql` y `database/usuario_contenedor.sql`. Crean diez productos, diez usuarios y seis informes ficticios. No se ha probado una inicialización desde cero en esta revisión: se ha reutilizado el volumen existente. Si la base no está lista, revisa `docker compose logs mysql`; borrar el volumen no forma parte del procedimiento de arranque.
 
-| Parámetro | Valor de laboratorio |
+Para detener MySQL conservando datos: `docker compose down`. Detén Flask con `Ctrl+C`.
+
+## Configuración y permisos
+
+| Parámetro | Valor predeterminado |
 | --- | --- |
-| Host y puerto | `127.0.0.1:3307` |
-| Base de datos | `sqli_laboratorio` |
-| Usuario de la aplicación | `sqli_lab` |
-| Contraseña ficticia | `SoloLaboratorio_2026!` |
-| Permisos de la aplicación | `SELECT` sobre la base del laboratorio |
+| `DB_HOST` | `127.0.0.1`, solo se admiten destinos locales |
+| `DB_PORT` | `3307` |
+| `DB_USER` | `sqli_lab` |
+| `DB_PASSWORD` | `SoloLaboratorio_2026!`, ficticia |
+| `DB_NAME` | `sqli_laboratorio` |
+| `DB_SOCKET` | Vacío, admite socket Unix local |
 
-La cuenta de administración del contenedor tiene la contraseña ficticia `RootSoloLaboratorio_2026!`. La aplicación no utiliza esa cuenta. No se habilitan `LOCAL INFILE`, el protocolo MySQL X ni las operaciones de archivos del servidor. La conexión de Python desactiva las sentencias apiladas y limita las consultas a cuatro segundos.
+Se leen las variables de entorno y después `config_local.py`, que tiene prioridad. Para adaptar la configuración: `cp config_local.example.py config_local.py`. El archivo local se excluye de Git; no se cargan archivos `.env`.
 
-La configuración Compose se ha validado sintácticamente. El arranque del contenedor y la ejecución de los scripts SQL siguen pendientes de una sesión con acceso a Docker. Para consultar el estado y detenerlo conservando sus datos, ejecuta desde `webPruebas/`:
+La aplicación usa una cuenta con `SELECT` sobre esta base, sin permisos de escritura, `FILE` ni `EXECUTE`. Los scripts `CREATE USER IF NOT EXISTS` conservan las cuentas anteriores: una instalación previa con permisos distintos requiere revisión administrativa, no se cambian automáticamente sus permisos. La conexión mantiene `allow_local_infile=False`, desactiva `MULTI_STATEMENTS` y establece un límite de ejecución de 4000 ms. Compose deshabilita `local_infile`, MySQL X y las operaciones de archivos mediante `secure-file-priv=NULL`.
 
-```bash
-docker compose ps
-docker compose logs mysql
-docker compose down
-```
+Como alternativa, con un MySQL 8.4 local ya instalado, un administrador puede ejecutar `database/inicializar.sql` seguido de `database/datos.sql`, y configurar el puerto o socket real. `usuario_contenedor.sql` solo corresponde al contenedor. No se necesita SQLite ni ninguna migración.
 
-Para restaurar los datos ficticios del contenedor, `docker compose down --volumes` elimina el volumen propio del laboratorio. Después, `docker compose up -d --wait` lo recrea e inicializa. Esta operación borra los cambios de esa base. Detén Flask con `Ctrl+C` y desactiva el entorno Python con `deactivate`.
+## Formularios, rutas y API
 
-Los scripts automáticos se ejecutan solamente si el volumen está vacío. Si se interrumpió la inicialización, hay que revisar el log antes de repetirla. Para volver a cargar las filas ficticias que falten en una instancia ya iniciada:
+Elige la versión, introduce un valor y pulsa **Ejecutar**. Las tarjetas muestran resultados, fecha UTC, versión ejecutada, estado HTTP, tiempo, SQL y parámetros. Cambiar el selector no cambia una respuesta ya obtenida. Los detalles del error de MySQL solo aparecen en el caso **errores**, versión **vulnerable**; los fallos de conexión devuelven 503 sin detalles del gestor.
 
-```bash
-docker compose exec -T mysql mysql -uroot -pRootSoloLaboratorio_2026! < database/datos.sql
-```
-
-`INSERT IGNORE` conserva las filas existentes: no restablece valores modificados ni elimina filas adicionales. La integración exige los datos iniciales exactos; detectará esas diferencias.
-
-### Alternativa: un servidor MySQL 8 ya instalado
-
-Como administrador de esa instancia local, ejecutar por separado:
-
-```bash
-mysql -uroot -p < database/inicializar.sql
-mysql -uroot -p < database/datos.sql
-```
-
-Copiar `config_local.example.py` como `config_local.py` y poner el puerto real, normalmente `3306`, o indicar su socket local. No se necesita `usuario_contenedor.sql` para esta opción. Si ya existía `sqli_lab`, el script no cambia su contraseña ni revoca permisos anteriores; debe utilizarse una cuenta propia del ejercicio con solo `SELECT`.
-
-La aplicación lee primero las variables `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` y `DB_SOCKET`; después aplica `config_local.py`, si existe. Ese archivo tiene prioridad. `DB_HOST` se limita a `127.0.0.1`, `localhost` o `::1`.
-
-Las tablas iniciales contienen tres productos, tres usuarios y dos informes. Los correos usan el dominio ficticio `example.test`; los campos `saldo` y `secreto` también son ficticios.
-
-## 3. Ejecutar y relacionar formularios con SQL
-
-```bash
-.venv/bin/python app.py
-```
-
-Abrir `http://127.0.0.1:5000` y pulsar **Comprobar base de datos**. La respuesta debe confirmar que las tres tablas son accesibles. Esa comprobación informa de sus filas; la batería de integración valida además los datos y resultados esperados.
-
-Cada formulario permite consultar la plantilla de la versión elegida. Tras ejecutar, **Ver SQL utilizado y parámetros** muestra el SQL que se entrega al conector desde Python. En la versión corregida, la entrada aparece en una lista separada. No se construye una falsa consulta final interpolando sus parámetros.
-
-| Formulario | Operación normal | Tabla | Plantillas |
+| Caso en la URL | Operación | Entrada normal | Respuesta normal esperada |
 | --- | --- | --- | --- |
-| Errores | Producto `1` | `productos` | `consultas/{vulnerables,corregidas}/errores.sql` |
-| UNION | Categoría `perifericos` | `productos` | `consultas/{vulnerables,corregidas}/union.sql` |
-| Fuera de banda, pendiente | Informe `1` | `informes` | `consultas/{vulnerables,corregidas}/fuera_banda.sql` |
-| Booleana | Usuario `ana` | `usuarios` | `consultas/{vulnerables,corregidas}/booleana.sql` |
-| Temporal | Correo `ana@example.test` | `usuarios` | `consultas/{vulnerables,corregidas}/temporal.sql` |
+| `errores` | Producto por identificador | `1` | Teclado de laboratorio, 29.90 |
+| `union` | Productos por categoría | `perifericos` | Teclado y ratón, 29.90 y 14.50 |
+| `booleana` | Comprobar usuario | `ana` / `nadie` | Registrado. / No registrado., sin filas ni columnas |
+| `temporal` | Comprobar correo | `ana@example.test` | Comprobación procesada., sin filas ni columnas |
+| `fuera_banda` | Informes, **en banda** | `1` | Informe de inventario y resumen |
 
-`consultas/__init__.py` carga los archivos y ejecuta ambas versiones. En la vulnerable, `preparar()` sustituye `{{entrada}}` por el texto recibido; por tanto, ese texto forma parte del código SQL. En la corregida conserva `%s` y entrega `(entrada,)` a `cursor.execute()` mediante `cursor(prepared=True)`. El conector utiliza sentencias preparadas y sus parámetros separados, como explica la [documentación de MySQL Connector/Python](https://dev.mysql.com/doc/connector-python/en/connector-python-api-mysqlcursorprepared.html).
+Para cada caso existen las rutas convencionales:
 
-En los dos formularios de identificador se conserva `CAST(id AS CHAR) = %s`. Esto hace que una entrada como `1 OR 1=1` se compare como texto completo. Evita la confusión que produciría la conversión numérica implícita de MySQL, que puede convertir una cadena que empieza por `1` en el número `1`; esa conversión no significaría que se ha ejecutado su texto como SQL. Se usan identificadores canónicos como `1`, no `01`.
+- `GET /consultas/vulnerables/<caso>` y `GET /consultas/corregidas/<caso>` muestran los formularios sin ejecutar consultas.
+- `POST` a esas mismas rutas acepta `application/x-www-form-urlencoded` o `multipart/form-data` con un único campo **entrada** y devuelve HTML con el resultado. La versión y el caso están en la propia URL.
+- Los formularios tienen `action`, `method="post"` y `name="entrada"`. Sin JavaScript se puede elegir versión con los enlaces de cada tarjeta y enviar el formulario. La descarga de resultados requiere JavaScript.
 
-La versión corregida del caso de errores también oculta los detalles SQL. Ocultar errores es una medida complementaria; la corrección de la inyección es la parametrización. Los casos booleano y temporal ocultan filas y errores de consulta en las dos versiones. Un fallo al abrir la conexión devuelve HTTP 503 en todos los formularios y no se presenta como un resultado normal.
-
-## 4. Verificar las operaciones normales
-
-Resultados esperados en ambas versiones, pendientes de ejecución con MySQL:
-
-| Entrada y formulario | Resultado esperado |
-| --- | --- |
-| `1`, errores | Teclado de laboratorio, precio 29.90 |
-| `perifericos`, UNION | Teclado y ratón, precios 29.90 y 14.50 |
-| `1`, informes | Informe de inventario y resumen; aviso de canal pendiente |
-| `ana` / `nadie`, booleana | «Registrado.» / «No registrado.» |
-| Correo existente o inexistente, temporal | «Comprobación procesada.» sin mostrar filas |
-
-Los identificadores `999` y una categoría inexistente deben devolver cero filas. `O'Reilly` en la búsqueda corregida se trata como una categoría literal y no causa un error de sintaxis.
-
-## 5. Comprobar los casos didácticos y sus correcciones
-
-Estas entradas pertenecen exclusivamente a las tablas del laboratorio. **Son casos preparados, todavía no validados contra MySQL en esta sesión.** Hay que conservar el espacio al final de las entradas terminadas en `-- `, porque forma parte del comentario de MySQL.
-
-### Errores
-
-Introducir `'` en el identificador de producto. La versión vulnerable debe mostrar el error de sintaxis y la corregida debe devolver cero filas sin detalles SQL.
-
-Para comprobar si el error permite revelar un dato ficticio, está preparado este caso para MySQL 8.4:
-
-```text
-GTID_SUBSET((SELECT secreto FROM informes WHERE id=1), '')
-```
-
-La hipótesis es que el valor ficticio `INFORME-FICTICIO-2026`, usado como conjunto GTID inválido, aparezca en el error de la versión vulnerable. La prueba falla si no aparece; mostrar cualquier error no acredita extracción de datos. El manual describe [GTID_SUBSET](https://dev.mysql.com/doc/refman/8.4/en/gtid-functions.html) y el formato del error `ER_MALFORMED_GTID_SET_SPECIFICATION` en su [referencia de errores](https://dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html). La parametrización debe impedir que esa expresión se evalúe.
-
-### UNION
-
-En la categoría de producto:
-
-```text
-' UNION ALL SELECT nombre, saldo FROM usuarios -- 
-```
-
-La selección original no encuentra la categoría vacía; la unión añade los nombres y saldos de los tres usuarios ficticios. La versión corregida busca la cadena completa como categoría y debe devolver cero filas.
-
-### Booleana
-
-Comparar estas entradas en el nombre de usuario:
-
-```text
-nadie' OR (SELECT nombre FROM usuarios WHERE id=1)='ana' -- 
-nadie' OR (SELECT nombre FROM usuarios WHERE id=1)='nadie' -- 
-```
-
-La primera condición es verdadera para los datos iniciales y la segunda es falsa. La vulnerable debe responder «Registrado.» y «No registrado.», respectivamente, sin devolver filas. En la corregida ambas entradas son nombres literales inexistentes.
-
-### Temporal
-
-Comparar estas entradas en el correo:
-
-```text
-ana@example.test' AND IF((SELECT nombre FROM usuarios WHERE id=1)='ana',SLEEP(0.6),0)=0) -- 
-ana@example.test' AND IF((SELECT nombre FROM usuarios WHERE id=1)='nadie',SLEEP(0.6),0)=0) -- 
-```
-
-El paréntesis anterior al comentario cierra el `EXISTS` de la consulta original. La primera condición solicita un retardo de 0.6 segundos, de acuerdo con la [función SLEEP de MySQL](https://dev.mysql.com/doc/refman/8.4/en/miscellaneous-functions.html#function_sleep); la segunda no. Ambas respuestas deben mantener el mensaje genérico. En la versión corregida el contenido se busca como un correo literal.
-
-La integración toma tres muestras de cada entrada vulnerable y tres de la primera entrada corregida, y exige una diferencia de medianas superior a 350 ms entre el caso con retardo y cada control. El tiempo incluye conexión, ejecución y lectura; el criterio puede fallar en un equipo con mucha carga. Una sola medida lenta no demuestra el canal temporal.
-
-### Fuera de banda
-
-La entrada `0 OR 1=1` en informes permite comprobar la concatenación vulnerable y la corrección: dos informes frente a cero. **Esta comprobación es en banda.** No existe ninguna llamada HTTP o DNS añadida a la aplicación para simular una salida desde MySQL. No hay un receptor ni se atribuye al motor una capacidad de salida que no se ha demostrado. El usuario tiene solo lectura y el contenedor deshabilita las operaciones de archivos; un canal fuera de banda requeriría un diseño adicional y pruebas con un receptor exclusivamente local.
-
-## Pruebas automáticas y evidencias
-
-Sin base de datos:
+Ejemplo normal para un cliente HTTP externo, sin escáneres:
 
 ```bash
-.venv/bin/python -m unittest discover -s tests -v
+curl --data-urlencode 'entrada=perifericos' http://127.0.0.1:5000/consultas/vulnerables/union
+```
+
+Se conserva `POST /api/ejecutar` con JSON `{"caso":"union","version":"corregidas","entrada":"perifericos"}` y sus campos anteriores. Se añaden `fecha` (UTC ISO 8601), `entrada` exacta y `estado_http`. El JavaScript reutiliza esta API. `GET /api/estado` comprueba la conexión y cuenta las tres tablas. Ambas vías de ejecución comparten la misma lógica; no hay respuestas SQL simuladas ni detección por palabras clave.
+
+La versión vulnerable incorpora la entrada en las plantillas de `consultas/vulnerables/`. La corregida entrega la plantilla intacta y `(entrada,)` a `cursor.execute()` mediante `cursor(prepared=True)`. Los identificadores corregidos usan `CAST(id AS CHAR) = %s` para comparar el valor literal completo y evitar confundir una conversión numérica implícita con ejecución de SQL.
+
+## Exportar respuestas ya obtenidas
+
+Pulsa **Exportar JSON** o **Exportar CSV** tras ejecutar uno o varios formularios. Se descarga el historial de respuestas de la página actual, incluidas las respuestas 503 con metadatos de consulta. Cada registro incluye fecha, caso, versión, entrada exacta, SQL, parámetros, mensaje, columnas, filas, estado HTTP y tiempo medido en milisegundos. Los indicadores de error se conservan cuando existen.
+
+La descarga se genera en el navegador con los resultados guardados en memoria: **no hace peticiones, no vuelve a ejecutar SQL ni realiza pruebas automáticamente**. El historial conserva cada ejecución aunque se cambie la entrada o la versión. Un POST convencional incorpora su respuesta a ese historial al cargar la página; no se repite la consulta. Los fallos de transporte o validación sin resultado SQL no se presentan como ejecuciones obtenidas.
+
+Descarga antes de recargar, navegar o cerrar: el historial no persiste entre páginas. El CSV usa UTF-8, comillas y saltos CRLF; los parámetros, columnas y filas se serializan como JSON dentro de sus celdas. JSON es la opción más directa para conservar y volver a procesar los tipos y los textos exactos. El tiempo es el medido por el servidor, incluye conexión, preparación, ejecución y lectura; no mide el trayecto de red del navegador.
+
+## Informes y alcance fuera de banda
+
+El identificador interno **fuera_banda** se conserva por compatibilidad. Este formulario ejecuta únicamente una **consulta en banda** y devuelve título y resumen por la misma respuesta HTTP. La técnica fuera de banda queda **fuera del alcance práctico de esta versión**: no hay un canal HTTP/DNS configurado, ni se presenta una simulación como prueba real.
+
+Se han encontrado archivos locales de un experimento previo en `fuera_banda/` y `database/fuera_banda.sql`. Se conservan sin modificarlos, pero la aplicación no los importa, Compose no los construye ni los monta y el arranque no registra funciones de envío. La URL antigua `/api/fuera-banda` devuelve 410 con la explicación de retirada, sin contactar con ningún receptor. Las consultas de informes y `/api/ejecutar` mantienen su identificador y formato compatibles.
+
+Si existe un contenedor receptor de aquella configuración, Compose puede avisar de un contenedor huérfano. El nuevo arranque no lo inicia ni elimina. Tampoco se borran registros de funciones que pudiera conservar un volumen antiguo; la imagen estándar usada aquí no incorpora su biblioteca. No debe reutilizarse la imagen personalizada anterior para esta versión. Los registros históricos no acreditan el funcionamiento de la versión actual.
+
+## Práctica manual de las cuatro técnicas
+
+Las tarjetas conservan entradas sugeridas y resultados esperados para errores de sintaxis, UNION, condiciones booleanas y retardos. **Usar esta entrada** solo copia el texto al formulario; ejecutar sigue siendo una acción manual. Mantén el espacio final de los ejemplos terminados en `-- `.
+
+Compara cada entrada en las dos versiones. UNION muestra filas; booleana solo indica presencia o ausencia; temporal mantiene el mensaje genérico y muestra el tiempo. Para estudiar un retardo, compara varias muestras con una entrada normal: una sola respuesta lenta no demuestra la técnica. Las demostraciones de inyección se dejan al usuario y no se han ejecutado en esta revisión. No se añaden segundo orden ni errores condicionales.
+
+## Pruebas y estado de validación
+
+Desde `webPruebas/`:
+
+```bash
+env -u SQLI_INTEGRACION .venv/bin/python -B -m unittest discover -s tests -v
 node --check static/app.js
+node --check static/exportacion.js
+node tests/test_exportacion.js
+bash -n iniciar_laboratorio.sh
 docker compose config --quiet
 ```
 
-Las pruebas de aplicación y conexión usan dobles del conector. Verifican las rutas Flask, los cinco formularios renderizados, la validación de entradas, el tratamiento de errores, la separación de parámetros y el cierre de conexiones. **No validan la ejecución SQL ni la interacción en un navegador.** Las diez pruebas de integración aparecen como omitidas si no se activan expresamente.
+Las pruebas unitarias utilizan dobles del conector, DOM y HTTP: validan rutas, formularios, canales de respuesta, metadatos, escape HTML, separación de parámetros, cierre de conexiones y exportación sin nuevas peticiones. No acreditan ejecución SQL ni interacción con un navegador real. Node.js solo se necesita para estas comprobaciones de JavaScript.
 
-Con MySQL disponible e inicializado:
+Con MySQL disponible:
 
 ```bash
-.venv/bin/python verificar_entorno.py --base-datos --salida verificacion/entorno_local.json
-SQLI_INTEGRACION=1 .venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -B verificar_entorno.py --base-datos
+SQLI_INTEGRACION=1 .venv/bin/python -B -m unittest discover -s tests -p test_integracion.py -v
 ```
 
-Al activar la integración, una base inaccesible produce un error; no se convierte en una omisión ni en una prueba superada. Esta batería comprueba los datos iniciales, las operaciones normales, los cuatro casos didácticos preparados y sus correcciones, el acceso a informes, los permisos de solo lectura y el rechazo de sentencias apiladas. La comprobación de permisos intenta un `UPDATE` que no selecciona ninguna fila (`id=-1`); debe ser rechazado.
+**SQLI_INTEGRACION=1 solo activa operaciones normales**, comprobación de los datos ficticios, lectura de permisos y configuración. No activa demostraciones de inyección, extracción, retardos, sentencias apiladas ni llamadas a receptores. Una base inaccesible produce un error; no se transforma en una omisión ni en una prueba superada.
 
-Para el informe académico, registrar la entrada exacta, la versión, el SQL, los parámetros, el resultado y, en el caso temporal, las muestras. Distinguir lo implementado de lo ejecutado y de lo validado. La prueba de informes no acredita un caso fuera de banda.
+Lo implementado, las comprobaciones realmente ejecutadas y lo pendiente se registran en [verificacion/revision_web_20261202.md](verificacion/revision_web_20261202.md). Las evidencias anteriores se conservan como históricas.

@@ -1,0 +1,225 @@
+{
+  "fecha": "2026-12-02T09:56:20.723929+00:00",
+  "destino": "solo loopback, puerto efímero",
+  "mysql": "8.4.13",
+  "tablas": {
+    "informes": 6,
+    "productos": 10,
+    "usuarios": 10
+  },
+  "permisos": [
+    "GRANT USAGE ON *.* TO `sqli_lab`@`%`",
+    "GRANT SELECT ON `sqli_laboratorio`.* TO `sqli_lab`@`%`"
+  ],
+  "local_infile": 0,
+  "secure_file_priv": "NULL",
+  "max_execution_time": 4000,
+  "comprobaciones": [
+    {
+      "metodo": "GET",
+      "ruta": "/",
+      "http": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/static/app.js",
+      "http": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/static/exportacion.js",
+      "http": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/static/style.css",
+      "http": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/estado",
+      "http": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/consultas/vulnerables/errores",
+      "http": 200,
+      "entrada": "1",
+      "filas_devueltas": 1,
+      "mensaje": "Registros encontrados: 1.",
+      "tiempo_ms": 7.2
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/ejecutar",
+      "caso": "errores",
+      "version": "vulnerables",
+      "http": 200,
+      "entrada": "1",
+      "tiempo_ms": 7.07
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/consultas/vulnerables/union",
+      "http": 200,
+      "entrada": "perifericos",
+      "filas_devueltas": 2,
+      "mensaje": "Registros encontrados: 2.",
+      "tiempo_ms": 7.19
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/ejecutar",
+      "caso": "union",
+      "version": "vulnerables",
+      "http": 200,
+      "entrada": "perifericos",
+      "tiempo_ms": 4.86
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/consultas/vulnerables/fuera_banda",
+      "http": 200,
+      "entrada": "1",
+      "filas_devueltas": 1,
+      "mensaje": "Registros encontrados: 1.",
+      "tiempo_ms": 6.43
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/ejecutar",
+      "caso": "fuera_banda",
+      "version": "vulnerables",
+      "http": 200,
+      "entrada": "1",
+      "tiempo_ms": 4.85
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/consultas/vulnerables/booleana",
+      "http": 200,
+      "entrada": "ana",
+      "filas_devueltas": 0,
+      "mensaje": "Registrado.",
+      "tiempo_ms": 6.86
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/ejecutar",
+      "caso": "booleana",
+      "version": "vulnerables",
+      "http": 200,
+      "entrada": "ana",
+      "tiempo_ms": 5.37
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/consultas/vulnerables/temporal",
+      "http": 200,
+      "entrada": "ana@example.test",
+      "filas_devueltas": 0,
+      "mensaje": "Comprobación procesada.",
+      "tiempo_ms": 6.82
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/ejecutar",
+      "caso": "temporal",
+      "version": "vulnerables",
+      "http": 200,
+      "entrada": "ana@example.test",
+      "tiempo_ms": 5.67
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/consultas/corregidas/errores",
+      "http": 200,
+      "entrada": "1",
+      "filas_devueltas": 1,
+      "mensaje": "Registros encontrados: 1.",
+      "tiempo_ms": 47.81
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/ejecutar",
+      "caso": "errores",
+      "version": "corregidas",
+      "http": 200,
+      "entrada": "1",
+      "tiempo_ms": 47.43
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/consultas/corregidas/union",
+      "http": 200,
+      "entrada": "perifericos",
+      "filas_devueltas": 2,
+      "mensaje": "Registros encontrados: 2.",
+      "tiempo_ms": 47.46
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/ejecutar",
+      "caso": "union",
+      "version": "corregidas",
+      "http": 200,
+      "entrada": "perifericos",
+      "tiempo_ms": 49.91
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/consultas/corregidas/fuera_banda",
+      "http": 200,
+      "entrada": "1",
+      "filas_devueltas": 1,
+      "mensaje": "Registros encontrados: 1.",
+      "tiempo_ms": 48.47
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/ejecutar",
+      "caso": "fuera_banda",
+      "version": "corregidas",
+      "http": 200,
+      "entrada": "1",
+      "tiempo_ms": 50.38
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/consultas/corregidas/booleana",
+      "http": 200,
+      "entrada": "ana",
+      "filas_devueltas": 0,
+      "mensaje": "Registrado.",
+      "tiempo_ms": 50.56
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/ejecutar",
+      "caso": "booleana",
+      "version": "corregidas",
+      "http": 200,
+      "entrada": "ana",
+      "tiempo_ms": 48.5
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/consultas/corregidas/temporal",
+      "http": 200,
+      "entrada": "ana@example.test",
+      "filas_devueltas": 0,
+      "mensaje": "Comprobación procesada.",
+      "tiempo_ms": 52.84
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/ejecutar",
+      "caso": "temporal",
+      "version": "corregidas",
+      "http": 200,
+      "entrada": "ana@example.test",
+      "tiempo_ms": 48.02
+    }
+  ],
+  "correcto": true
+}
