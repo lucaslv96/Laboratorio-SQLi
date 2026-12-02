@@ -16,8 +16,9 @@
       <div class="selector">
         <label for="version">Versión</label>
         <select id="version" name="version">
-          <option value="vulnerables" {% if version == 'vulnerables' %}selected{% endif %}>Vulnerable</option>
-          <option value="corregidas" {% if version == 'corregidas' %}selected{% endif %}>Corregida</option>
+          {% for disponible in versiones %}
+          <option value="{{ disponible }}" {% if version == disponible %}selected{% endif %}>{{ 'Vulnerable' if disponible == 'vulnerables' else 'Corregida' }}</option>
+          {% endfor %}
         </select>
         <strong id="activa" class="badge">Versión activa: {{ 'Vulnerable' if version == 'vulnerables' else 'Corregida' }}</strong>
       </div>
@@ -38,7 +39,7 @@
       <article class="tarjeta" id="tarjeta-{{ id }}">
         <h2>{{ caso.nombre }} <span class="operacion">({{ caso.operacion }})</span></h2>
         <p>{{ caso.descripcion }}</p>
-        <p><a href="{{ url_for('formulario', version='vulnerables', caso=id) }}#tarjeta-{{ id }}">Versión vulnerable</a> · <a href="{{ url_for('formulario', version='corregidas', caso=id) }}#tarjeta-{{ id }}">Versión corregida</a></p>
+        <p>{% for disponible in versiones %}<a href="{{ url_for('formulario', version=disponible, caso=id) }}#tarjeta-{{ id }}">Versión {{ 'vulnerable' if disponible == 'vulnerables' else 'corregida' }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
         <form data-caso="{{ id }}" action="{{ url_for('formulario', version=version, caso=id) }}" method="post">
           <label for="entrada-{{ id }}">{{ caso.campo }}</label>
           <div class="campo">
@@ -69,12 +70,12 @@
           <pre><code class="entrada-sugerida">{{ caso.prueba.entrada }}</code></pre>
           {% if caso.prueba.entrada.endswith('-- ') %}<p>Conserva el espacio al final de <code>-- </code>. El botón lo incluye.</p>{% endif %}
           <button type="button" class="usar-sugerencia">Usar esta entrada</button>
-          <p class="resultado-esperado" data-vulnerables="{{ caso.prueba.vulnerables }}" data-corregidas="{{ caso.prueba.corregidas }}"></p>
+          <p class="resultado-esperado" {% for disponible in versiones %}data-{{ disponible }}="{{ caso.prueba[disponible] }}" {% endfor %}>Resultado esperado: {{ caso.prueba[version] }}</p>
         </details>
         <details class="plantilla">
           <summary>Consultar plantilla SQL</summary>
-          <p class="archivo"></p>
-          <pre><code></code></pre>
+          <p class="archivo">consultas/{{ version }}/{{ id }}.sql</p>
+          <pre><code>{{ consultas[version][id] }}</code></pre>
           <p>{{ caso.correccion }}</p>
         </details>
       </article>

@@ -116,7 +116,7 @@ for (const form of formularios) {
       if (!peticion.ok && !datos.sql) {
         throw new Error(datos.mensaje || "No se pudo procesar la petición.");
       }
-      guardarResultado({...datos, estado_http: peticion.status});
+      guardarResultado(datos);
       tarjeta.querySelector(".medicion").textContent =
         `${datos.fecha} · ${etiqueta(datos.version)} · HTTP ${peticion.status} · ${datos.tiempo_ms} ms`;
       mensaje.textContent = datos.mensaje;

@@ -3,4 +3,4 @@
 set -eu
 cd -- "$(dirname -- "$0")"
 docker compose up -d --wait mysql
-printf '%s\n' 'MySQL preparado. Inicia Flask y abre http://127.0.0.1:5000.'
+printf '%s\n' 'MySQL preparado. Inicia Flask con python app.py (FLASK_PORT=5000 por defecto).'

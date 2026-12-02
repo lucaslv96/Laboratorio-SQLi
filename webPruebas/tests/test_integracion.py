@@ -13,7 +13,14 @@ import json
 class IntegracionMySQLTests(TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = create_app({"TESTING": True})
+        config = {"TESTING": True, "SQLI_VERSION": "ambas"}
+        if os.environ.get("SQLI_TEST_DB_PORT"):
+            # La prueba aislada siempre apunta a sus propias credenciales y puerto,
+            # incluso si existe config_local.py con los datos del usuario.
+            config.update(DB_HOST="127.0.0.1", DB_PORT=os.environ["SQLI_TEST_DB_PORT"],
+                          DB_USER="sqli_lab", DB_PASSWORD="SoloLaboratorio_2026!",
+                          DB_NAME="sqli_laboratorio", DB_SOCKET="")
+        cls.app = create_app(config)
         cls.client = cls.app.test_client()
         estado = cls.client.get("/api/estado")
         if estado.status_code != 200:
@@ -91,3 +98,32 @@ class IntegracionMySQLTests(TestCase):
                 # MySQL puede devolver el valor especial como texto "NULL".
                 self.assertIn(secure_file_priv, (None, "NULL"))
                 self.assertEqual(limite, 4000)
+
+    def test_07_textos_literales_en_todas_las_consultas_corregidas(self):
+        # Valores de datos: no se ejecutan demostraciones de inyección.
+        for caso in CASOS:
+            for entrada in ("O'Reilly", "  á %s \\ _ \n", "", "x" * 2000):
+                with self.subTest(caso=caso, entrada=entrada[:20]):
+                    resultado = self.enviar(caso, "corregidas", entrada)
+                    self.assertEqual(resultado["parametros"], [entrada])
+                    self.assertEqual(resultado["filas"], [])
+                    self.assertNotIn("error", resultado)
+                    if caso == "booleana":
+                        self.assertEqual(resultado["mensaje"], "No registrado.")
+
+    def test_08_modos_individuales_con_mysql(self):
+        for version in VERSIONES:
+            config = dict(self.app.config, SQLI_VERSION=version)
+            cliente = create_app(config).test_client()
+            otra = next(v for v in VERSIONES if v != version)
+            for caso, ficha in CASOS.items():
+                with self.subTest(version=version, caso=caso):
+                    respuesta = cliente.post("/api/ejecutar", json={
+                        "version": version, "caso": caso, "entrada": ficha["ejemplo"]})
+                    self.assertEqual(respuesta.status_code, 200)
+                    normal = self.enviar(caso, version, ficha["ejemplo"])
+                    for campo in ("columnas", "filas", "mensaje", "parametros", "sql"):
+                        self.assertEqual(respuesta.get_json()[campo], normal[campo])
+                    self.assertEqual(cliente.get(f"/consultas/{otra}/{caso}").status_code, 404)
+                    self.assertEqual(cliente.post("/api/ejecutar", json={
+                        "version": otra, "caso": caso, "entrada": ficha["ejemplo"]}).status_code, 404)

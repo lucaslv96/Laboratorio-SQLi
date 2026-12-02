@@ -1,0 +1,15 @@
+✔ JSON conserva todos los valores y CSV escapa comas, comillas y saltos (6.071002ms)
+✔ exportar no repite peticiones; conserva la ejecución tras cambiar de versión y entrada (3.81259ms)
+✔ respuesta de POST HTML se puede exportar sin repetir su consulta (2.006182ms)
+✔ guarda una respuesta HTTP 503; un fallo de transporte no inventa un resultado (2.168165ms)
+✔ CSV permite recuperar exactamente todas las celdas, filas, tipos JSON y errores (4.301125ms)
+✔ historial con varias respuestas conserva su orden y sus valores tras cada descarga (3.168427ms)
+✔ la sesión anterior no reactiva una versión ausente de las plantillas (6.144485ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36.347711

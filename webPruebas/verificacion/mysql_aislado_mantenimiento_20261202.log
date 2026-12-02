@@ -1,0 +1,39 @@
+Proyecto aislado: webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2; MySQL en 127.0.0.1:13307
+ Network webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2_default Creating 
+ Volume webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2_mysql_datos Creating 
+ Volume webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2_mysql_datos Created 
+ Network webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2_default Created 
+ Container webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2-mysql-1 Creating 
+ Container webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2-mysql-1 Created 
+ Container webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2-mysql-1 Starting 
+ Container webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2-mysql-1 Started 
+ Container webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2-mysql-1 Waiting 
+ Container webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2-mysql-1 Healthy 
+test_01_datos_iniciales (test_integracion.IntegracionMySQLTests.test_01_datos_iniciales) ... ok
+test_02_operaciones_normales_en_las_dos_versiones (test_integracion.IntegracionMySQLTests.test_02_operaciones_normales_en_las_dos_versiones) ... ok
+test_03_sin_coincidencias_y_apostrofo_literal (test_integracion.IntegracionMySQLTests.test_03_sin_coincidencias_y_apostrofo_literal) ... ok
+test_04_usuario_solo_lectura (test_integracion.IntegracionMySQLTests.test_04_usuario_solo_lectura) ... ok
+test_05_formularios_http_normales (test_integracion.IntegracionMySQLTests.test_05_formularios_http_normales) ... ok
+test_06_configuracion_mysql (test_integracion.IntegracionMySQLTests.test_06_configuracion_mysql) ... ok
+test_07_textos_literales_en_todas_las_consultas_corregidas (test_integracion.IntegracionMySQLTests.test_07_textos_literales_en_todas_las_consultas_corregidas) ... ok
+test_08_modos_individuales_con_mysql (test_integracion.IntegracionMySQLTests.test_08_modos_individuales_con_mysql) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 3.035s
+
+OK
+mysql: [Warning] Using a password on the command line interface can be insecure.
+test_01_datos_iniciales (test_integracion.IntegracionMySQLTests.test_01_datos_iniciales) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.046s
+
+OK
+ Container webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2-mysql-1 Stopping 
+ Container webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2-mysql-1 Stopped 
+ Container webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2-mysql-1 Removing 
+ Container webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2-mysql-1 Removed 
+ Volume webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2_mysql_datos Removing 
+ Network webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2_default Removing 
+ Volume webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2_mysql_datos Removed 
+ Network webpruebas-test-8f5e5be5359a45f2ac64b56ce3fb91f2_default Removed 

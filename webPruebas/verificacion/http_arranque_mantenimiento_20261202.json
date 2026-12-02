@@ -1,0 +1,462 @@
+{
+  "comprobacion": "Arranque de python app.py en los tres modos y puerto configurable",
+  "sql_real": false,
+  "resultados": [
+    {
+      "modo": "ambas",
+      "flask_port": 40565,
+      "mysql": false,
+      "respuestas": [
+        {
+          "metodo": "GET",
+          "ruta": "/",
+          "estado": 200
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/errores",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "errores",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/union",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "union",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/fuera_banda",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "fuera_banda",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/booleana",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "booleana",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/temporal",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "temporal",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/errores",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "errores",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/union",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "union",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/fuera_banda",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "fuera_banda",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/booleana",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "booleana",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/temporal",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "temporal",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/api/ejecutar",
+          "estado": 405
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "estado": 400
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "estado": 413
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/api/no-existe",
+          "estado": 404
+        }
+      ]
+    },
+    {
+      "modo": "vulnerables",
+      "flask_port": 60817,
+      "mysql": false,
+      "respuestas": [
+        {
+          "metodo": "GET",
+          "ruta": "/",
+          "estado": 200
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/errores",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "errores",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/union",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "union",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/fuera_banda",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "fuera_banda",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/booleana",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "booleana",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/temporal",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "temporal",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/errores",
+          "estado": 404
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "errores",
+          "estado": 404
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/union",
+          "estado": 404
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "union",
+          "estado": 404
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/fuera_banda",
+          "estado": 404
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "fuera_banda",
+          "estado": 404
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/booleana",
+          "estado": 404
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "booleana",
+          "estado": 404
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/temporal",
+          "estado": 404
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "temporal",
+          "estado": 404
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/api/ejecutar",
+          "estado": 405
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "estado": 400
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "estado": 413
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/api/no-existe",
+          "estado": 404
+        }
+      ]
+    },
+    {
+      "modo": "corregidas",
+      "flask_port": 39997,
+      "mysql": false,
+      "respuestas": [
+        {
+          "metodo": "GET",
+          "ruta": "/",
+          "estado": 200
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/errores",
+          "estado": 404
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "errores",
+          "estado": 404
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/union",
+          "estado": 404
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "union",
+          "estado": 404
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/fuera_banda",
+          "estado": 404
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "fuera_banda",
+          "estado": 404
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/booleana",
+          "estado": 404
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "booleana",
+          "estado": 404
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/vulnerables/temporal",
+          "estado": 404
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "vulnerables",
+          "caso": "temporal",
+          "estado": 404
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/errores",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "errores",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/union",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "union",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/fuera_banda",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "fuera_banda",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/booleana",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "booleana",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/consultas/corregidas/temporal",
+          "estado": 200
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "version": "corregidas",
+          "caso": "temporal",
+          "estado": 503
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/api/ejecutar",
+          "estado": 405
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "estado": 400
+        },
+        {
+          "metodo": "POST",
+          "ruta": "/api/ejecutar",
+          "estado": 413
+        },
+        {
+          "metodo": "GET",
+          "ruta": "/api/no-existe",
+          "estado": 404
+        }
+      ]
+    }
+  ]
+}
