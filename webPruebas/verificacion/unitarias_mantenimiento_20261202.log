@@ -1,0 +1,39 @@
+test_api_errores_http_son_json_y_conservan_cabeceras (test_aplicacion.AplicacionTests.test_api_errores_http_son_json_y_conservan_cabeceras) ... ok
+test_booleana_sin_coincidencias (test_aplicacion.AplicacionTests.test_booleana_sin_coincidencias) ... ok
+test_entradas_invalidas_no_ejecutan_sql (test_aplicacion.AplicacionTests.test_entradas_invalidas_no_ejecutan_sql) ... ok
+test_errores_solo_se_exponen_en_caso_vulnerable_por_errores (test_aplicacion.AplicacionTests.test_errores_solo_se_exponen_en_caso_vulnerable_por_errores) ... ok
+test_errores_sql_no_se_confunden_con_fallo_de_conexion (test_aplicacion.AplicacionTests.test_errores_sql_no_se_confunden_con_fallo_de_conexion) ... ok
+test_estado_no_inventa_una_conexion_correcta (test_aplicacion.AplicacionTests.test_estado_no_inventa_una_conexion_correcta) ... ok
+test_filas_y_sql_de_cada_formulario (test_aplicacion.AplicacionTests.test_filas_y_sql_de_cada_formulario) ... ok
+test_formulario_respeta_canales_y_estado_de_error (test_aplicacion.AplicacionTests.test_formulario_respeta_canales_y_estado_de_error) ... ok
+test_formularios_convencionales_por_caso_y_version (test_aplicacion.AplicacionTests.test_formularios_convencionales_por_caso_y_version) ... ok
+test_fuera_banda_retirado_sin_conexion_y_etiqueta_en_banda (test_aplicacion.AplicacionTests.test_fuera_banda_retirado_sin_conexion_y_etiqueta_en_banda) ... ok
+test_json_malformado_y_peticion_grande (test_aplicacion.AplicacionTests.test_json_malformado_y_peticion_grande) ... ok
+test_limites_y_texto_literal_en_formulario_y_api (test_aplicacion.AplicacionTests.test_limites_y_texto_literal_en_formulario_y_api) ... ok
+test_pagina_y_recursos (test_aplicacion.AplicacionTests.test_pagina_y_recursos) ... ok
+test_post_formulario_valida_entrada_antes_de_ejecutar (test_aplicacion.AplicacionTests.test_post_formulario_valida_entrada_antes_de_ejecutar) ... ok
+test_resultado_html_escapa_entrada_y_filas (test_aplicacion.AplicacionTests.test_resultado_html_escapa_entrada_y_filas) ... ok
+test_rutas_no_permiten_leer_sql_arbitrario (test_aplicacion.AplicacionTests.test_rutas_no_permiten_leer_sql_arbitrario) ... ok
+test_conexion_rechaza_destinos_externos_antes_de_importar_driver (test_aplicacion.ConsultasTests.test_conexion_rechaza_destinos_externos_antes_de_importar_driver) ... ok
+test_parametros_separados_y_cursor_preparado_en_cinco_casos (test_aplicacion.ConsultasTests.test_parametros_separados_y_cursor_preparado_en_cinco_casos) ... ok
+test_version_vulnerable_incorpora_la_entrada (test_aplicacion.ConsultasTests.test_version_vulnerable_incorpora_la_entrada) ... ok
+test_error_de_consulta_cierra_la_sesion (test_conexion.ConexionTests.test_error_de_consulta_cierra_la_sesion) ... ok
+test_fallo_al_conectar_se_distingue_de_error_sql (test_conexion.ConexionTests.test_fallo_al_conectar_se_distingue_de_error_sql) ... ok
+test_sesion_limitada_y_cierre (test_conexion.ConexionTests.test_sesion_limitada_y_cierre) ... ok
+test_socket_local_configurable (test_conexion.ConexionTests.test_socket_local_configurable) ... ok
+test_configuracion_invalida_impide_arrancar (test_configuracion.ConfiguracionTests.test_configuracion_invalida_impide_arrancar) ... ok
+test_prioridad_entorno_archivo_local_y_configuracion_de_prueba (test_configuracion.ConfiguracionTests.test_prioridad_entorno_archivo_local_y_configuracion_de_prueba) ... ok
+test_tres_modos_en_pagina_rutas_y_api (test_configuracion.ConfiguracionTests.test_tres_modos_en_pagina_rutas_y_api) ... ok
+test_01_datos_iniciales (test_integracion.IntegracionMySQLTests.test_01_datos_iniciales) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_02_operaciones_normales_en_las_dos_versiones (test_integracion.IntegracionMySQLTests.test_02_operaciones_normales_en_las_dos_versiones) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_03_sin_coincidencias_y_apostrofo_literal (test_integracion.IntegracionMySQLTests.test_03_sin_coincidencias_y_apostrofo_literal) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_04_usuario_solo_lectura (test_integracion.IntegracionMySQLTests.test_04_usuario_solo_lectura) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_05_formularios_http_normales (test_integracion.IntegracionMySQLTests.test_05_formularios_http_normales) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_06_configuracion_mysql (test_integracion.IntegracionMySQLTests.test_06_configuracion_mysql) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_07_textos_literales_en_todas_las_consultas_corregidas (test_integracion.IntegracionMySQLTests.test_07_textos_literales_en_todas_las_consultas_corregidas) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+test_08_modos_individuales_con_mysql (test_integracion.IntegracionMySQLTests.test_08_modos_individuales_con_mysql) ... skipped 'Requiere SQLI_INTEGRACION=1 y MySQL local'
+
+----------------------------------------------------------------------
+Ran 34 tests in 0.549s
+
+OK (skipped=8)

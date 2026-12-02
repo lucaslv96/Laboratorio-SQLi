@@ -39,7 +39,7 @@ class Pagina(HTMLParser):
 
 class AplicacionTests(TestCase):
     def setUp(self):
-        self.app = create_app({"TESTING": True})
+        self.app = create_app({"TESTING": True, "SQLI_VERSION": "ambas"})
         self.app.logger.setLevel(logging.CRITICAL)
         self.client = self.app.test_client()
 
@@ -143,10 +143,43 @@ class AplicacionTests(TestCase):
             consulta.assert_not_called()
 
     def test_json_malformado_y_peticion_grande(self):
-        self.assertEqual(self.client.post("/api/ejecutar", data="{",
-                                         content_type="application/json").status_code, 400)
-        self.assertEqual(self.client.post("/api/ejecutar", data="x" * 17000,
-                                         content_type="application/json").status_code, 413)
+        with patch("app.ejecutar") as consulta:
+            for contenido, esperado in (("{", 400), ("x" * 17000, 413)):
+                respuesta = self.client.post("/api/ejecutar", data=contenido,
+                                             content_type="application/json")
+                self.assertEqual(respuesta.status_code, esperado)
+                self.assertTrue(respuesta.is_json)
+                self.assertIn("mensaje", respuesta.get_json())
+            consulta.assert_not_called()
+
+    def test_api_errores_http_son_json_y_conservan_cabeceras(self):
+        for ruta, estado in (("/api/no-existe", 404), ("/api/ejecutar", 405)):
+            respuesta = self.client.get(ruta)
+            self.assertEqual(respuesta.status_code, estado)
+            self.assertEqual(respuesta.get_json()["estado_http"], estado)
+            if estado == 405:
+                self.assertIn("POST", respuesta.headers["Allow"])
+        self.assertEqual(self.client.get("/no-existe").mimetype, "text/html")
+
+    def test_limites_y_texto_literal_en_formulario_y_api(self):
+        with patch("app.ejecutar", return_value=(["dato"], [])) as consulta:
+            for entrada in ("", "x" * 2000, "  á & + % _ \\ \n", "O'Reilly"):
+                for via in ("formulario", "multipart", "api"):
+                    with self.subTest(via=via, longitud=len(entrada)):
+                        if via == "api":
+                            respuesta = self.enviar("union", "corregidas", entrada)
+                            datos = respuesta.get_json()
+                        else:
+                            respuesta = self.client.post("/consultas/corregidas/union",
+                                                         data={"entrada": entrada},
+                                                         content_type=("multipart/form-data" if via == "multipart"
+                                                                       else "application/x-www-form-urlencoded"))
+                            datos = json.loads(Pagina(respuesta.get_data(as_text=True)).resultado)
+                        self.assertEqual(respuesta.status_code, 200)
+                        self.assertEqual(datos["entrada"], entrada)
+                        self.assertEqual(datos["parametros"], [entrada])
+                        consulta.assert_called_once_with(self.app.config, "corregidas", "union", entrada)
+                        consulta.reset_mock()
 
     def test_rutas_no_permiten_leer_sql_arbitrario(self):
         self.assertEqual(self.client.get("/api/ejecutar").status_code, 405)
@@ -226,18 +259,18 @@ class AplicacionTests(TestCase):
 
 class ConsultasTests(TestCase):
     def test_parametros_separados_y_cursor_preparado_en_cinco_casos(self):
-        entrada = "' UNION SELECT nombre, saldo FROM usuarios -- "
         for caso in CASOS:
-            with self.subTest(caso=caso), patch("consultas.conectar") as conexion:
-                sesion = conexion.return_value.__enter__.return_value
-                cursor = sesion.cursor.return_value.__enter__.return_value
-                cursor.fetchall.return_value = [("dato", Decimal("12.50")), (None, 1)]
-                cursor.column_names = ("nombre", "precio")
-                columnas, filas = ejecutar({}, "corregidas", caso, entrada)
-                sesion.cursor.assert_called_once_with(prepared=True)
-                cursor.execute.assert_called_once_with(plantilla("corregidas", caso), (entrada,))
-                self.assertEqual(columnas, ["nombre", "precio"])
-                self.assertEqual(filas, [["dato", "12.50"], [None, "1"]])
+            for entrada in (CASOS[caso]["ejemplo"], "O'Reilly", "  á %s \\ _ \n", ""):
+                with self.subTest(caso=caso, entrada=entrada), patch("consultas.conectar") as conexion:
+                    sesion = conexion.return_value.__enter__.return_value
+                    cursor = sesion.cursor.return_value.__enter__.return_value
+                    cursor.fetchall.return_value = [("dato", Decimal("12.50")), (None, 1)]
+                    cursor.column_names = ("nombre", "precio")
+                    columnas, filas = ejecutar({}, "corregidas", caso, entrada)
+                    sesion.cursor.assert_called_once_with(prepared=True)
+                    cursor.execute.assert_called_once_with(plantilla("corregidas", caso), (entrada,))
+                    self.assertEqual(columnas, ["nombre", "precio"])
+                    self.assertEqual(filas, [["dato", "12.50"], [None, "1"]])
 
     def test_version_vulnerable_incorpora_la_entrada(self):
         entrada = "1 OR 1=1"

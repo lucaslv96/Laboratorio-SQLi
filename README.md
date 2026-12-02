@@ -6,7 +6,7 @@ La aplicación contiene vulnerabilidades intencionadas para prácticas en un ent
 
 ## Funcionalidades y estructura
 
-La web ofrece cinco formularios: productos por identificador, productos por categoría, informes, comprobación de usuario y comprobación de correo. Un selector alterna entre las versiones vulnerable y corregida. Muestra resultados, fecha, versión, estado HTTP, tiempo, plantilla SQL y parámetros. Incluye rutas HTTP convencionales por caso y versión, y exportación de las respuestas ya obtenidas en JSON y CSV. Incluye casos didácticos de errores, `UNION`, condiciones booleanas y retardos. **La técnica fuera de banda queda fuera del alcance práctico de esta versión**: el formulario de informes solo ejecuta una consulta en banda.
+La web ofrece cinco formularios: productos por identificador, productos por categoría, informes, comprobación de usuario y comprobación de correo. `SQLI_VERSION` permite habilitar solo `vulnerables`, solo `corregidas` o `ambas` (valor predeterminado), tanto en la interfaz como en las rutas y la API. Muestra resultados, fecha, versión, estado HTTP, tiempo, plantilla SQL y parámetros. Incluye rutas HTTP convencionales por caso y versión, y exportación de las respuestas ya obtenidas en JSON y CSV. Incluye casos didácticos de errores, `UNION`, condiciones booleanas y retardos. **La técnica fuera de banda queda fuera del alcance práctico de esta versión**: el formulario de informes solo ejecuta una consulta en banda.
 
 El experimento compara regresión logística, SVM lineal y Random Forest sobre TF-IDF de caracteres. Selecciona por F1 macro en validación, evalúa el modelo elegido en prueba y realiza una demostración con 20 entradas. Es independiente de Flask: no filtra los formularios ni sustituye las consultas parametrizadas.
 
@@ -83,6 +83,8 @@ La configuración predeterminada coincide con Compose y no requiere crear archiv
 
 | Variable | Valor del laboratorio |
 | --- | --- |
+| `SQLI_VERSION` | `ambas`; admite `vulnerables` o `corregidas` |
+| `FLASK_PORT` | `5000`, para el arranque con `python app.py` |
 | `DB_HOST` | `127.0.0.1` (solo admite destinos locales) |
 | `DB_PORT` | `3307` |
 | `DB_USER` | `sqli_lab` |
@@ -91,6 +93,8 @@ La configuración predeterminada coincide con Compose y no requiere crear archiv
 | `DB_SOCKET` | Vacío; opcional para un socket Unix |
 
 Se pueden exportar estas variables antes de arrancar la web. Como alternativa, desde `webPruebas/`, ejecuta `cp config_local.example.py config_local.py` y edita los valores. **`config_local.py` tiene prioridad sobre las variables de entorno** y se excluye de Git. La aplicación no carga archivos `.env`. Las claves publicadas en los scripts, Compose y el ejemplo son exclusivamente ficticias.
+
+Por ejemplo, `SQLI_VERSION=corregidas FLASK_PORT=5002 python app.py` sirve únicamente la versión corregida en `http://127.0.0.1:5002`; las peticiones a la versión deshabilitada devuelven 404. Compose admite `DB_PORT` para cambiar el puerto publicado de MySQL; usa el mismo valor en Flask. Compose no lee `config_local.py` y sí admite su propio `.env`.
 
 Si dispones de un servidor MySQL 8 local, puedes omitir Docker. Como administrador de esa instancia y desde `webPruebas/`:
 
@@ -114,12 +118,14 @@ node tests/test_exportacion.js
 docker compose config --quiet
 ```
 
-Las pruebas unitarias utilizan dobles del conector y no acreditan ejecución SQL. Las seis pruebas de integración se omiten por defecto. `SQLI_INTEGRACION=1` solo ejecuta operaciones normales y lee permisos y configuración; no ejecuta demostraciones de inyección. Con MySQL inicializado:
+Las pruebas unitarias utilizan dobles del conector y no acreditan ejecución SQL. Las ocho pruebas de integración se omiten por defecto. `SQLI_INTEGRACION=1` solo ejecuta operaciones normales y lee permisos y configuración; no ejecuta demostraciones de inyección. Con MySQL inicializado:
 
 ```bash
 python verificar_entorno.py --base-datos
 SQLI_INTEGRACION=1 python -m unittest discover -s tests -v
 ```
+
+Para probar la inicialización desde cero sin usar volúmenes existentes, ejecuta `bash probar_mysql_aislado.sh` desde `webPruebas/`. Crea un proyecto aleatorio con su propio volumen y MySQL en `127.0.0.1:13307`, comprueba las operaciones normales y la recarga de datos sin duplicados y elimina únicamente los recursos recién creados. La [guía de la web](webPruebas/README.md) explica cómo cambiar el puerto de pruebas y el intérprete Python.
 
 Detén Flask con `Ctrl+C`. `docker compose down` detiene MySQL y conserva el volumen. Los scripts solo inicializan automáticamente un volumen vacío. No es necesario borrar volúmenes para arrancar. Recargar `datos.sql` conserva filas existentes mediante `INSERT IGNORE`; no restaura modificaciones. Al terminar con el entorno Python: `deactivate`.
 
@@ -143,4 +149,4 @@ Los CSV y las figuras ya presentes en `results/` se conservan. Los CSV de `data/
 
 ## Alcance de la verificación
 
-Consulta [la revisión web del 2 de diciembre de 2026](webPruebas/verificacion/revision_web_20261202.md). Se han comprobado el arranque de MySQL con el volumen existente, las consultas normales y las nuevas rutas mediante el cliente Flask y HTTP real en loopback. Quedan pendientes las demostraciones manuales de inyección, la interacción en navegador y la inicialización de un volumen vacío. [El registro anterior](docs/verificacion.md) es histórico. La técnica fuera de banda queda fuera del alcance práctico de esta versión. El clasificador usa una heurística para agrupar variantes similares, puede producir falsos positivos y sus métricas sobre este conjunto no acreditan protección de una aplicación real.
+Consulta [el mantenimiento actual](webPruebas/verificacion/mantenimiento_20261202.md). Han pasado 26 pruebas Python con dobles, ocho integraciones con MySQL nuevo y siete pruebas JavaScript con dobles. Se ha comprobado la inicialización de un volumen vacío en un proyecto independiente y la recarga de datos sin duplicados, conservando los volúmenes anteriores. Quedan pendientes las demostraciones manuales de inyección, la interacción y descarga en un navegador real y una instalación limpia en otro equipo. [La revisión web anterior](webPruebas/verificacion/revision_web_20261202.md) y [el registro previo](docs/verificacion.md) son históricos. La técnica fuera de banda queda fuera del alcance práctico de esta versión. El clasificador usa una heurística para agrupar variantes similares, puede producir falsos positivos y sus métricas sobre este conjunto no acreditan protección de una aplicación real.

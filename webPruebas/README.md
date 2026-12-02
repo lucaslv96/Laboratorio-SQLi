@@ -20,7 +20,7 @@ python app.py
 
 Si ya existe `.venv`, se puede reutilizar. Abre **http://127.0.0.1:5000**. Flask escucha solo en loopback y sin depurador. Compose utiliza la imagen estándar `mysql:8.4`, publica únicamente `127.0.0.1:3307` y conserva el volumen `webpruebas-sqli_mysql_datos`. El script de arranque espera a MySQL, sin borrar datos ni aplicar SQL administrativo a volúmenes existentes.
 
-Solo un volumen vacío ejecuta, por orden, `database/inicializar.sql`, `database/datos.sql` y `database/usuario_contenedor.sql`. Crean diez productos, diez usuarios y seis informes ficticios. No se ha probado una inicialización desde cero en esta revisión: se ha reutilizado el volumen existente. Si la base no está lista, revisa `docker compose logs mysql`; borrar el volumen no forma parte del procedimiento de arranque.
+Solo un volumen vacío ejecuta, por orden, `database/inicializar.sql`, `database/datos.sql` y `database/usuario_contenedor.sql`. Crean diez productos, diez usuarios y seis informes ficticios. La inicialización desde cero se ha comprobado en un proyecto Compose independiente con un volumen nuevo. Si la base no está lista, revisa `docker compose logs mysql`; borrar el volumen no forma parte del procedimiento de arranque.
 
 Para detener MySQL conservando datos: `docker compose down`. Detén Flask con `Ctrl+C`.
 
@@ -28,6 +28,8 @@ Para detener MySQL conservando datos: `docker compose down`. Detén Flask con `C
 
 | Parámetro | Valor predeterminado |
 | --- | --- |
+| `SQLI_VERSION` | `ambas`; también admite `vulnerables` o `corregidas` |
+| `FLASK_PORT` | `5000`, puerto HTTP de `python app.py` |
 | `DB_HOST` | `127.0.0.1`, solo se admiten destinos locales |
 | `DB_PORT` | `3307` |
 | `DB_USER` | `sqli_lab` |
@@ -36,6 +38,18 @@ Para detener MySQL conservando datos: `docker compose down`. Detén Flask con `C
 | `DB_SOCKET` | Vacío, admite socket Unix local |
 
 Se leen las variables de entorno y después `config_local.py`, que tiene prioridad. Para adaptar la configuración: `cp config_local.example.py config_local.py`. El archivo local se excluye de Git; no se cargan archivos `.env`.
+
+Ejemplos de arranque desde `webPruebas/`, con el entorno virtual activo:
+
+```bash
+SQLI_VERSION=vulnerables FLASK_PORT=5001 python app.py
+SQLI_VERSION=corregidas FLASK_PORT=5002 python app.py
+SQLI_VERSION=ambas FLASK_PORT=5000 python app.py
+```
+
+Ejecuta el comando del modo deseado. La selección se aplica al selector, enlaces, plantillas enviadas al navegador, rutas GET/POST y API. Una versión deshabilitada devuelve **404 antes de abrir la base de datos**, aunque se envíe directamente una petición o se conserve una selección antigua en el navegador. El modo predeterminado mantiene ambas versiones y las URL anteriores. Los nombres de modo son exactos; un modo desconocido o un puerto fuera de `1..65535` impide el arranque con un mensaje de configuración. Reinicia Flask después de cambiar estos valores. `FLASK_PORT` controla `python app.py`; si utilizas el CLI de Flask, configura su puerto con `flask run --port ...`.
+
+Compose también admite `DB_PORT` para publicar MySQL en otro puerto de loopback, por ejemplo `DB_PORT=3308 docker compose up -d --wait`. Debes usar el mismo `DB_PORT` al arrancar Flask. Compose no lee `config_local.py`: este archivo configura únicamente la aplicación y puede sobrescribir sus variables de entorno. Compose sí admite su propio `.env`; ten en cuenta esa diferencia si lo creas.
 
 La aplicación usa una cuenta con `SELECT` sobre esta base, sin permisos de escritura, `FILE` ni `EXECUTE`. Los scripts `CREATE USER IF NOT EXISTS` conservan las cuentas anteriores: una instalación previa con permisos distintos requiere revisión administrativa, no se cambian automáticamente sus permisos. La conexión mantiene `allow_local_infile=False`, desactiva `MULTI_STATEMENTS` y establece un límite de ejecución de 4000 ms. Compose deshabilita `local_infile`, MySQL X y las operaciones de archivos mediante `secure-file-priv=NULL`.
 
@@ -66,6 +80,8 @@ curl --data-urlencode 'entrada=perifericos' http://127.0.0.1:5000/consultas/vuln
 ```
 
 Se conserva `POST /api/ejecutar` con JSON `{"caso":"union","version":"corregidas","entrada":"perifericos"}` y sus campos anteriores. Se añaden `fecha` (UTC ISO 8601), `entrada` exacta y `estado_http`. El JavaScript reutiliza esta API. `GET /api/estado` comprueba la conexión y cuenta las tres tablas. Ambas vías de ejecución comparten la misma lógica; no hay respuestas SQL simuladas ni detección por palabras clave.
+
+La entrada debe ser texto de hasta 2000 caracteres; se conserva sin recortar espacios ni normalizarla. Se admite texto vacío como búsqueda sin coincidencias. Una entrada ausente, repetida en el formulario, de tipo incorrecto o demasiado larga devuelve 400 sin consultar MySQL. Un JSON malformado también devuelve 400; las peticiones de más de 16 KiB devuelven 413. Los errores HTTP 404, 405 y 413 de `/api/` tienen cuerpo JSON con `mensaje` y `estado_http`; se conserva la cabecera `Allow` de 405. Las rutas de formulario devuelven HTML o un mensaje de validación. Se mantiene la respuesta didáctica 200 de los errores SQL: comprueba también `error` y `mensaje`, no solo el estado HTTP. Los dos casos ciegos conservan sus mensajes y ocultan detalles SQL; un fallo de conexión devuelve 503.
 
 La versión vulnerable incorpora la entrada en las plantillas de `consultas/vulnerables/`. La corregida entrega la plantilla intacta y `(entrada,)` a `cursor.execute()` mediante `cursor(prepared=True)`. Los identificadores corregidos usan `CAST(id AS CHAR) = %s` para comparar el valor literal completo y evitar confundir una conversión numérica implícita con ejecución de SQL.
 
@@ -101,6 +117,7 @@ node --check static/app.js
 node --check static/exportacion.js
 node tests/test_exportacion.js
 bash -n iniciar_laboratorio.sh
+bash -n probar_mysql_aislado.sh
 docker compose config --quiet
 ```
 
@@ -115,4 +132,16 @@ SQLI_INTEGRACION=1 .venv/bin/python -B -m unittest discover -s tests -p test_int
 
 **SQLI_INTEGRACION=1 solo activa operaciones normales**, comprobación de los datos ficticios, lectura de permisos y configuración. No activa demostraciones de inyección, extracción, retardos, sentencias apiladas ni llamadas a receptores. Una base inaccesible produce un error; no se transforma en una omisión ni en una prueba superada.
 
-Lo implementado, las comprobaciones realmente ejecutadas y lo pendiente se registran en [verificacion/revision_web_20261202.md](verificacion/revision_web_20261202.md). Las evidencias anteriores se conservan como históricas.
+Para verificar la inicialización sin utilizar ni modificar volúmenes existentes:
+
+```bash
+bash probar_mysql_aislado.sh
+# Alternativa si el puerto está ocupado o se usa otro entorno Python:
+SQLI_TEST_DB_PORT=13308 SQLI_TEST_PYTHON=.venv/bin/python bash probar_mysql_aislado.sh
+```
+
+El script requiere Docker Compose y las dependencias Python instaladas. Crea un proyecto con identificador aleatorio, su propia red y un volumen nuevo; publica MySQL en `127.0.0.1:13307` por defecto. Espera al arranque y ejecuta las ocho pruebas de integración con las credenciales ficticias y ese puerto, incluso si `config_local.py` configura otra base. Después recarga `datos.sql` **solo en esa instancia** y comprueba que siguen existiendo 10 productos, 10 usuarios y 6 informes. Al salir elimina exclusivamente los recursos del proyecto de pruebas, incluido el volumen que acaba de crear. Un fallo de Docker, de arranque, de pruebas o de limpieza produce una salida distinta de cero. Si se interrumpe de forma no capturable, el nombre del proyecto se imprime al principio para identificar sus recursos.
+
+Se han superado **26 pruebas Python con dobles**, **8 integraciones con MySQL real** (más la comprobación de recarga) y **7 pruebas JavaScript con dobles**. Las unitarias descubren también las ocho integraciones y las omiten si no se activa `SQLI_INTEGRACION`. La batería de integración fuerza ambas versiones para comprobarlas y añade pruebas específicas de los modos individuales. Los valores con apóstrofos, espacios, Unicode y caracteres especiales se prueban como datos en las cinco consultas corregidas; el uso de parámetros separados se verifica además con el doble del cursor.
+
+El registro actual está en [verificacion/mantenimiento_20261202.md](verificacion/mantenimiento_20261202.md). [La revisión anterior](verificacion/revision_web_20261202.md) y sus evidencias se conservan como históricas. Quedan sin comprobar en esta intervención la interacción y descarga en un navegador real y una instalación limpia en otro equipo. Las demostraciones manuales de inyección no se han ejecutado. El servidor de desarrollo de Flask está destinado al laboratorio local; no es un despliegue de producción. El historial de exportación solo vive en la página actual; el CSV conserva texto y JSON en sus celdas, y JSON mantiene directamente los tipos de la respuesta.

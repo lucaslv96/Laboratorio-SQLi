@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from time import perf_counter
 
 from flask import Flask, abort, jsonify, render_template, request
+from werkzeug.exceptions import HTTPException
 
 from consultas import CASOS, VERSIONES, ejecutar, plantilla, preparar
 from database.conexion import ErrorBD, ErrorConexion, conectar
@@ -13,16 +14,43 @@ def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_mapping(
         DB_HOST=os.environ.get("DB_HOST", "127.0.0.1"),
-        DB_PORT=int(os.environ.get("DB_PORT", "3307")),
+        DB_PORT=os.environ.get("DB_PORT", "3307"),
         DB_USER=os.environ.get("DB_USER", "sqli_lab"),
         DB_PASSWORD=os.environ.get("DB_PASSWORD", "SoloLaboratorio_2026!"),
         DB_NAME=os.environ.get("DB_NAME", "sqli_laboratorio"),
         DB_SOCKET=os.environ.get("DB_SOCKET", ""),
+        SQLI_VERSION=os.environ.get("SQLI_VERSION", "ambas"),
+        FLASK_PORT=os.environ.get("FLASK_PORT", "5000"),
         MAX_CONTENT_LENGTH=16 * 1024,
     )
     app.config.from_pyfile("config_local.py", silent=True)
     if test_config is not None:
         app.config.update(test_config)
+
+    modo = app.config["SQLI_VERSION"]
+    if not isinstance(modo, str) or modo not in (*VERSIONES, "ambas"):
+        raise ValueError("SQLI_VERSION debe ser ambas, vulnerables o corregidas.")
+    versiones = VERSIONES if modo == "ambas" else (modo,)
+    for clave in ("DB_PORT", "FLASK_PORT"):
+        valor = app.config[clave]
+        if (isinstance(valor, bool) or not isinstance(valor, (str, int))
+                or not str(valor).isascii() or not str(valor).isdecimal()
+                or not 1 <= int(valor) <= 65535):
+            raise ValueError(f"{clave} debe ser un puerto entero entre 1 y 65535.")
+        app.config[clave] = int(valor)
+
+    @app.errorhandler(HTTPException)
+    def error_http(error):
+        respuesta = error.get_response()
+        if request.path.startswith("/api/"):
+            mensajes = {400: "Petición no válida.", 404: "Recurso no disponible.",
+                        405: "Método no permitido.", 413: "Petición demasiado grande."}
+            respuesta.data = app.json.dumps({
+                "mensaje": mensajes.get(error.code, "No se pudo procesar la petición."),
+                "estado_http": error.code,
+            })
+            respuesta.content_type = "application/json"
+        return respuesta
 
     @app.get("/api/estado")
     def estado():
@@ -44,13 +72,14 @@ def create_app(test_config=None):
                 "el servidor y la inicialización indicados en README.md."
             )), 503
 
-    def pagina(version="vulnerables", resultado=None):
+    def pagina(version=None, resultado=None):
+        version = version or versiones[0]
         sql = {
             version: {caso: plantilla(version, caso) for caso in CASOS}
-            for version in VERSIONES
+            for version in versiones
         }
         return render_template("index.html", casos=CASOS, consultas=sql,
-                               version=version, resultado=resultado)
+                               version=version, versiones=versiones, resultado=resultado)
 
     @app.get("/")
     def index():
@@ -69,7 +98,7 @@ def create_app(test_config=None):
 
     @app.route("/consultas/<version>/<caso>", methods=["GET", "POST"])
     def formulario(version, caso):
-        if version not in VERSIONES or caso not in CASOS:
+        if version not in versiones or caso not in CASOS:
             abort(404)
         if request.method == "GET":
             return pagina(version)
@@ -91,6 +120,8 @@ def create_app(test_config=None):
                 or not isinstance(caso, str) or caso not in CASOS
                 or not entrada_valida(entrada)):
             return jsonify(mensaje="Caso, versión o entrada no válidos."), 400
+        if version not in versiones:
+            abort(404)
         respuesta, estado_http = procesar(version, caso, entrada)
         return jsonify(respuesta), estado_http
 
@@ -139,4 +170,4 @@ def create_app(test_config=None):
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    app.run(host="127.0.0.1", port=app.config["FLASK_PORT"], debug=False)
