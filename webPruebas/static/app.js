@@ -4,9 +4,8 @@ const selector = document.getElementById("version");
 const etiqueta = version => version === "vulnerables" ? "Vulnerable" : "Corregida";
 const formularios = [...document.querySelectorAll("form[data-caso]")];
 
-function guardar() {
-  const entradas = Object.fromEntries(formularios.map(f => [f.dataset.caso, f.elements.entrada.value]));
-  try { sessionStorage.setItem("sqli-laboratorio", JSON.stringify({version: selector.value, entradas})); }
+function guardarVersion() {
+  try { sessionStorage.setItem("sqli-laboratorio", JSON.stringify({version: selector.value})); }
   catch (_) { /* La página funciona aunque el navegador desactive el almacenamiento. */ }
 }
 
@@ -17,34 +16,32 @@ function actualizarVersion() {
   activa.classList.toggle("corregida", version === "corregidas");
   for (const form of formularios) {
     const tarjeta = form.closest("article");
-    tarjeta.querySelector("details:not(.ejecucion) code").textContent = plantillas[version][form.dataset.caso];
+    form.action = `/consultas/${version}/${form.dataset.caso}`;
+    tarjeta.querySelector(".plantilla code").textContent = plantillas[version][form.dataset.caso];
     tarjeta.querySelector(".archivo").textContent = `consultas/${version}/${form.dataset.caso}.sql`;
-    // Los resultados anteriores conservan la versión en que se ejecutaron.
+    const esperado = tarjeta.querySelector(".resultado-esperado");
+    esperado.textContent = `Resultado esperado · versión ${etiqueta(version)}: ${esperado.dataset[version]}`;
   }
-  guardar();
+  guardarVersion();
 }
 
-try {
-  const anterior = JSON.parse(sessionStorage.getItem("sqli-laboratorio") || "null");
-  if (anterior && Object.hasOwn(plantillas, anterior.version)) {
-    selector.value = anterior.version;
-    for (const form of formularios) {
-      if (typeof anterior.entradas?.[form.dataset.caso] === "string") {
-        form.elements.entrada.value = anterior.entradas[form.dataset.caso];
-      }
-    }
-  }
-} catch (_) { /* Ignorar un estado de sesión no válido. */ }
+// Una URL convencional o un POST conserva la versión indicada por el servidor.
+if (window.location.pathname === "/") {
+  try {
+    const anterior = JSON.parse(sessionStorage.getItem("sqli-laboratorio") || "null");
+    if (anterior && Object.hasOwn(plantillas, anterior.version)) selector.value = anterior.version;
+  } catch (_) { /* Ignorar un estado de sesión no válido. */ }
+}
 selector.addEventListener("change", actualizarVersion);
 actualizarVersion();
 
-document.getElementById("comprobar-bd").addEventListener("click", async event => {
-  const boton = event.currentTarget;
+async function comprobarBaseDatos() {
+  const boton = document.getElementById("comprobar-bd");
   const estado = document.getElementById("estado-bd");
   boton.disabled = true;
   estado.textContent = "Comprobando…";
   try {
-    const peticion = await fetch("/api/estado");
+    const peticion = await fetch("/api/estado", {cache: "no-store"});
     const datos = await peticion.json();
     estado.textContent = datos.mensaje;
     if (datos.disponible) {
@@ -54,13 +51,48 @@ document.getElementById("comprobar-bd").addEventListener("click", async event =>
   } catch (_) {
     estado.textContent = "No se pudo contactar con la aplicación.";
   } finally { boton.disabled = false; }
-});
+}
+
+document.getElementById("comprobar-bd").addEventListener("click", comprobarBaseDatos);
+comprobarBaseDatos();
+
+const historial = [];
+function guardarResultado(datos) {
+  // Copia de la respuesta: cambiar entrada o selector no altera lo ya obtenido.
+  historial.push(JSON.parse(JSON.stringify(datos)));
+  document.getElementById("total-resultados").textContent = `${historial.length} resultados guardados.`;
+  document.getElementById("exportar-json").disabled = false;
+  document.getElementById("exportar-csv").disabled = false;
+}
+
+for (const formato of ["json", "csv"]) {
+  document.getElementById(`exportar-${formato}`).addEventListener("click", () => {
+    const contenido = formato === "json"
+      ? ExportacionSQLi.aJSON(historial) : ExportacionSQLi.aCSV(historial);
+    const blob = new Blob([contenido], {
+      type: formato === "json" ? "application/json;charset=utf-8" : "text/csv;charset=utf-8"
+    });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    enlace.download = `resultados-sqli-${Date.now()}.${formato}`;
+    document.body.append(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+}
+const inicial = JSON.parse(document.getElementById("resultado-inicial").textContent);
+if (inicial) guardarResultado(inicial);
 
 for (const form of formularios) {
-  form.addEventListener("input", guardar);
+  const tarjeta = form.closest("article");
+  tarjeta.querySelector(".usar-sugerencia").addEventListener("click", () => {
+    form.elements.entrada.value = tarjeta.querySelector(".entrada-sugerida").textContent;
+    form.elements.entrada.focus();
+  });
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    guardar();
     const tarjeta = form.closest("article");
     const respuesta = tarjeta.querySelector(".respuesta");
     const mensaje = tarjeta.querySelector(".mensaje");
@@ -72,10 +104,9 @@ for (const form of formularios) {
     mensaje.textContent = "Ejecutando…";
     resultados.replaceChildren();
     respuesta.classList.remove("error");
-    tarjeta.querySelector(".tiempo").textContent = "Tiempo de ejecución: —";
     tarjeta.querySelector(".aviso").textContent = "";
-    tarjeta.querySelector(".origen-resultado").textContent = "";
     tarjeta.querySelector(".ejecucion").hidden = true;
+    tarjeta.querySelector(".medicion").textContent = "";
     try {
       const peticion = await fetch("/api/ejecutar", {
         method: "POST", headers: {"Content-Type": "application/json"},
@@ -85,10 +116,11 @@ for (const form of formularios) {
       if (!peticion.ok && !datos.sql) {
         throw new Error(datos.mensaje || "No se pudo procesar la petición.");
       }
+      guardarResultado({...datos, estado_http: peticion.status});
+      tarjeta.querySelector(".medicion").textContent =
+        `${datos.fecha} · ${etiqueta(datos.version)} · HTTP ${peticion.status} · ${datos.tiempo_ms} ms`;
       mensaje.textContent = datos.mensaje;
       respuesta.classList.toggle("error", Boolean(datos.error));
-      tarjeta.querySelector(".tiempo").textContent = `Tiempo de ejecución: ${datos.tiempo_ms.toFixed(2)} ms`;
-      tarjeta.querySelector(".origen-resultado").textContent = `Resultado de la versión ${etiqueta(datos.version)} · entrada: ${entrada}`;
       tarjeta.querySelector(".aviso").textContent = datos.aviso || "";
       tarjeta.querySelector(".sql-ejecutado").textContent = datos.sql;
       tarjeta.querySelector(".parametros").textContent = datos.parametros === null
@@ -114,6 +146,8 @@ for (const form of formularios) {
     } catch (error) {
       mensaje.textContent = error.message;
       respuesta.classList.add("error");
-    } finally { boton.disabled = false; }
+    } finally {
+      boton.disabled = false;
+    }
   });
 }

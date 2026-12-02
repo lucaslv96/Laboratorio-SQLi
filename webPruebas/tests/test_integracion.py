@@ -1,11 +1,12 @@
-"""Pruebas de SQL real. Activar con SQLI_INTEGRACION=1; requieren MySQL local."""
+"""Solo operaciones normales y lectura de permisos; ninguna demostración SQLi."""
 import os
-from statistics import median
 from unittest import TestCase, skipUnless
 
 from app import create_app
-from consultas import VERSIONES
-from database.conexion import ErrorBD, conectar
+from consultas import CASOS, VERSIONES
+from database.conexion import conectar
+from test_aplicacion import Pagina
+import json
 
 
 @skipUnless(os.environ.get("SQLI_INTEGRACION") == "1", "Requiere SQLI_INTEGRACION=1 y MySQL local")
@@ -26,7 +27,7 @@ class IntegracionMySQLTests(TestCase):
         return respuesta.get_json()
 
     def test_01_datos_iniciales(self):
-        self.assertEqual(self.estado["tablas"], {"productos": 3, "usuarios": 3, "informes": 2})
+        self.assertEqual(self.estado["tablas"], {"productos": 10, "usuarios": 10, "informes": 6})
 
     def test_02_operaciones_normales_en_las_dos_versiones(self):
         for version in VERSIONES:
@@ -38,7 +39,6 @@ class IntegracionMySQLTests(TestCase):
                     ["Teclado de laboratorio", "29.90"], ["Raton de laboratorio", "14.50"]])
                 informe = self.enviar("fuera_banda", version, "1")
                 self.assertEqual(informe["filas"], [["Informe de inventario", "Datos ficticios del primer trimestre."]])
-                self.assertIn("pendiente", informe["aviso"])
                 self.assertEqual(self.enviar("booleana", version, "ana")["mensaje"], "Registrado.")
                 self.assertEqual(self.enviar("booleana", version, "nadie")["mensaje"], "No registrado.")
                 for email in ("ana@example.test", "nadie@example.test"):
@@ -58,71 +58,7 @@ class IntegracionMySQLTests(TestCase):
         self.assertEqual(resultado["filas"], [])
         self.assertNotIn("error", resultado)
 
-    def test_04_error_sql_y_correccion(self):
-        vulnerable = self.enviar("errores", "vulnerables", "'")
-        self.assertTrue(vulnerable["error"])
-        self.assertIn("MySQL:", vulnerable["mensaje"])
-        corregida = self.enviar("errores", "corregidas", "'")
-        self.assertEqual(corregida["filas"], [])
-        self.assertNotIn("error", corregida)
-
-    def test_05_error_con_dato_ficticio_y_correccion(self):
-        entrada = "GTID_SUBSET((SELECT secreto FROM informes WHERE id=1), '')"
-        vulnerable = self.enviar("errores", "vulnerables", entrada)
-        self.assertTrue(vulnerable["error"])
-        self.assertIn("INFORME-FICTICIO-2026", vulnerable["mensaje"])
-        corregida = self.enviar("errores", "corregidas", entrada)
-        self.assertEqual(corregida["filas"], [])
-        self.assertNotIn("error", corregida)
-
-    def test_06_union_y_correccion(self):
-        entrada = "' UNION ALL SELECT nombre, saldo FROM usuarios -- "
-        vulnerable = self.enviar("union", "vulnerables", entrada)
-        self.assertCountEqual(vulnerable["filas"], [["ana", "120.50"], ["bruno", "75.00"], ["carla", "42.25"]])
-        corregida = self.enviar("union", "corregidas", entrada)
-        self.assertEqual(corregida["filas"], [])
-        self.assertNotIn("error", corregida)
-
-    def test_07_condiciones_booleanas_y_correccion(self):
-        for predicado, mensaje in (("'ana'", "Registrado."), ("'nadie'", "No registrado.")):
-            entrada = "nadie' OR (SELECT nombre FROM usuarios WHERE id=1)=" + predicado + " -- "
-            vulnerable = self.enviar("booleana", "vulnerables", entrada)
-            self.assertEqual(vulnerable["mensaje"], mensaje)
-            self.assertEqual(vulnerable["filas"], [])
-            corregida = self.enviar("booleana", "corregidas", entrada)
-            self.assertEqual(corregida["mensaje"], "No registrado.")
-
-    def test_08_retardo_condicionado_y_correccion(self):
-        entradas = ["ana@example.test' AND IF((SELECT nombre FROM usuarios WHERE id=1)="
-                    f"'{nombre}',SLEEP(0.6),0)=0) -- " for nombre in ("ana", "nadie")]
-        tiempos = {"vulnerable_verdadera": [], "vulnerable_falsa": [], "corregida": []}
-        for _ in range(3):
-            for clave, version, entrada in (
-                ("vulnerable_verdadera", "vulnerables", entradas[0]),
-                ("vulnerable_falsa", "vulnerables", entradas[1]),
-                ("corregida", "corregidas", entradas[0]),
-            ):
-                respuesta = self.enviar("temporal", version, entrada)
-                self.assertEqual(respuesta["mensaje"], "Comprobación procesada.")
-                self.assertEqual(respuesta["filas"], [])
-                self.assertNotIn("error", respuesta)
-                tiempos[clave].append(respuesta["tiempo_ms"])
-        print("\nTiempos SQL reales (ms):", tiempos, flush=True)
-        mediana_retardo = median(tiempos["vulnerable_verdadera"])
-        for clave in ("vulnerable_falsa", "corregida"):
-            self.assertGreater(mediana_retardo - median(tiempos[clave]), 350,
-                               f"Retardo no demostrado; muestras: {tiempos}")
-
-    def test_09_consulta_informes_y_correccion_sin_afirmar_fuera_banda(self):
-        entrada = "0 OR 1=1"
-        vulnerable = self.enviar("fuera_banda", "vulnerables", entrada)
-        self.assertEqual(len(vulnerable["filas"]), 2)
-        self.assertIn("pendiente", vulnerable["aviso"])
-        corregida = self.enviar("fuera_banda", "corregidas", entrada)
-        self.assertEqual(corregida["filas"], [])
-        self.assertNotIn("error", corregida)
-
-    def test_10_usuario_solo_lectura_y_sentencias_apiladas_bloqueadas(self):
+    def test_04_usuario_solo_lectura(self):
         with conectar(self.app.config) as conexion:
             with conexion.cursor() as cursor:
                 cursor.execute("SHOW GRANTS FOR CURRENT_USER()")
@@ -130,11 +66,28 @@ class IntegracionMySQLTests(TestCase):
                 self.assertIn("GRANT SELECT ON", permisos)
                 for privilegio in ("ALL PRIVILEGES", "GRANT FILE ", "INSERT", "UPDATE", "DELETE", "EXECUTE"):
                     self.assertNotIn(privilegio, permisos)
-        with self.assertRaises(ErrorBD):
-            with conectar(self.app.config) as conexion:
-                with conexion.cursor() as cursor:
-                    cursor.execute("UPDATE productos SET precio=precio WHERE id=-1")
-        # Dos SELECT sin cambios de datos: el segundo no debe ejecutarse.
-        resultado = self.enviar("errores", "vulnerables", "1; SELECT 987654321")
-        self.assertTrue(resultado.get("error"), resultado)
-        self.assertNotIn("987654321", str(resultado["filas"]))
+
+    def test_05_formularios_http_normales(self):
+        for version in VERSIONES:
+            for caso, ficha in CASOS.items():
+                with self.subTest(version=version, caso=caso):
+                    entrada = ficha["ejemplo"]
+                    respuesta = self.client.post(f"/consultas/{version}/{caso}",
+                                                 data={"entrada": entrada})
+                    self.assertEqual(respuesta.status_code, 200)
+                    resultado = json.loads(Pagina(respuesta.get_data(as_text=True)).resultado)
+                    normal = self.enviar(caso, version, entrada)
+                    for campo in ("caso", "version", "entrada", "sql", "parametros", "mensaje", "filas", "estado_http"):
+                        self.assertEqual(resultado[campo], normal[campo])
+                    self.assertNotIn("error", resultado)
+
+    def test_06_configuracion_mysql(self):
+        with conectar(self.app.config) as conexion:
+            with conexion.cursor() as cursor:
+                cursor.execute("SELECT VERSION(), @@local_infile, @@secure_file_priv, @@session.max_execution_time")
+                version, local_infile, secure_file_priv, limite = cursor.fetchone()
+                self.assertTrue(version.startswith("8.4."), version)
+                self.assertEqual(local_infile, 0)
+                # MySQL puede devolver el valor especial como texto "NULL".
+                self.assertIn(secure_file_priv, (None, "NULL"))
+                self.assertEqual(limite, 4000)

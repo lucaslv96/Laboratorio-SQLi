@@ -6,7 +6,7 @@ La aplicación contiene vulnerabilidades intencionadas para prácticas en un ent
 
 ## Funcionalidades y estructura
 
-La web ofrece cinco formularios: productos por identificador, productos por categoría, informes, comprobación de usuario y comprobación de correo. Un selector alterna entre las versiones vulnerable y corregida. Muestra resultados, tiempo, plantilla SQL y parámetros. Incluye casos didácticos de errores, `UNION`, condiciones booleanas y retardos. **El canal fuera de banda está pendiente**: el formulario de informes solo ejecuta una consulta en banda.
+La web ofrece cinco formularios: productos por identificador, productos por categoría, informes, comprobación de usuario y comprobación de correo. Un selector alterna entre las versiones vulnerable y corregida. Muestra resultados, fecha, versión, estado HTTP, tiempo, plantilla SQL y parámetros. Incluye rutas HTTP convencionales por caso y versión, y exportación de las respuestas ya obtenidas en JSON y CSV. Incluye casos didácticos de errores, `UNION`, condiciones booleanas y retardos. **La técnica fuera de banda queda fuera del alcance práctico de esta versión**: el formulario de informes solo ejecuta una consulta en banda.
 
 El experimento compara regresión logística, SVM lineal y Random Forest sobre TF-IDF de caracteres. Selecciona por F1 macro en validación, evalúa el modelo elegido en prueba y realiza una demostración con 20 entradas. Es independiente de Flask: no filtra los formularios ni sustituye las consultas parametrizadas.
 
@@ -34,18 +34,18 @@ Code/
 
 Los comandos siguientes utilizan Bash en Linux. Se han comprobado Python **3.14.10**, Flask **3.1.3**, pandas **3.0.6**, scikit-learn **1.9.1** y Matplotlib **3.11.2**. Asumen que `python3` corresponde a la instalación elegida de Python; compruébalo con `python3 --version` antes de crear los entornos. Las dependencias se separan por componente; no hay que instalar las de ML para utilizar la web.
 
-Para MySQL se proporciona la imagen `mysql:8.4`, con Docker y Docker Compose. La configuración se ha validado con Docker **29.9.3** y Compose **5.7.1**, pero no se ha podido arrancar el contenedor en esta sesión. El requisito `mysql-connector-python==9.5.0` se conserva: [MySQL documenta su compatibilidad con Python 3.14 y MySQL 8](https://dev.mysql.com/doc/connector-python/en/connector-python-versions.html), aunque su instalación no se ha podido completar aquí. Se necesita acceso a los paquetes y a la imagen para la instalación inicial. Node.js solo se utiliza en la comprobación opcional del JavaScript.
+Para MySQL se proporciona la imagen `mysql:8.4`, con Docker y Docker Compose. El arranque con la imagen estándar y el volumen existente se ha comprobado en la revisión del 2 de diciembre de 2026. El requisito `mysql-connector-python==9.5.0` se conserva: [MySQL documenta su compatibilidad con Python 3.14 y MySQL 8](https://dev.mysql.com/doc/connector-python/en/connector-python-versions.html), y está instalado en el entorno web comprobado. Se necesita acceso a los paquetes y a la imagen para la instalación inicial. Node.js solo se utiliza en la comprobación opcional del JavaScript.
 
 ## Instalación y arranque de la web
 
-1. Obtén una copia del proyecto. Si se entrega mediante Git, sustituye la URL por la facilitada y ejecuta:
+1. Obtén una copia del proyecto. Si se entrega mediante Git, ejecuta:
 
    ```bash
-   git clone <URL_DEL_REPOSITORIO> Code
+   git clone https://github.com/lucaslv96/Laboratorio-SQLi.git Code
    cd Code
    ```
 
-   Si recibes un archivo comprimido, extráelo y abre una terminal en la carpeta que contiene este README. Esta copia no permite consultar un remoto Git, por lo que no se indica una URL concreta.
+   Si recibes un archivo comprimido, extráelo y abre una terminal en la carpeta que contiene este README. El remoto de esta copia es `lucaslv96/Laboratorio-SQLi`.
 
 2. Crea y activa el entorno de la web e instala sus dependencias:
 
@@ -65,7 +65,7 @@ Para MySQL se proporciona la imagen `mysql:8.4`, con Docker y Docker Compose. La
    python verificar_entorno.py --base-datos
    ```
 
-   Con un volumen vacío se ejecutan, por orden, `database/inicializar.sql`, `database/datos.sql` y `database/usuario_contenedor.sql`. Crean la base `sqli_laboratorio`, una cuenta de solo lectura y tres productos, tres usuarios y dos informes ficticios. El puerto se publica en `127.0.0.1:3307`.
+   Con un volumen vacío se ejecutan, por orden, `database/inicializar.sql`, `database/datos.sql` y `database/usuario_contenedor.sql`. Crean la base `sqli_laboratorio`, una cuenta de solo lectura y diez productos, diez usuarios y seis informes ficticios. El puerto se publica en `127.0.0.1:3307`.
 
 4. Arranca Flask desde `webPruebas/`:
 
@@ -109,25 +109,19 @@ Desde `webPruebas/`, con su entorno activo:
 ```bash
 python -m unittest discover -s tests -v
 node --check static/app.js           # Opcional; requiere Node.js
+node --check static/exportacion.js
+node tests/test_exportacion.js
 docker compose config --quiet
 ```
 
-Las pruebas unitarias utilizan dobles del conector y no acreditan ejecución SQL. Las diez pruebas de integración se omiten por defecto. Con MySQL inicializado:
+Las pruebas unitarias utilizan dobles del conector y no acreditan ejecución SQL. Las seis pruebas de integración se omiten por defecto. `SQLI_INTEGRACION=1` solo ejecuta operaciones normales y lee permisos y configuración; no ejecuta demostraciones de inyección. Con MySQL inicializado:
 
 ```bash
 python verificar_entorno.py --base-datos
 SQLI_INTEGRACION=1 python -m unittest discover -s tests -v
 ```
 
-Detén Flask con `Ctrl+C`. `docker compose down` detiene MySQL y conserva el volumen. Para restaurar **únicamente el MySQL de este laboratorio**, eliminando sus datos y recreando los ficticios, ejecuta desde `webPruebas/`:
-
-```bash
-docker compose down --volumes
-docker compose up -d --wait
-python verificar_entorno.py --base-datos
-```
-
-Los scripts solo inicializan automáticamente un volumen vacío. Recargar `datos.sql` conserva filas existentes mediante `INSERT IGNORE`; no restaura modificaciones. La restauración anterior corresponde a Compose; para una instancia propia, revisa su administración antes de eliminar datos. Al terminar con el entorno Python: `deactivate`.
+Detén Flask con `Ctrl+C`. `docker compose down` detiene MySQL y conserva el volumen. Los scripts solo inicializan automáticamente un volumen vacío. No es necesario borrar volúmenes para arrancar. Recargar `datos.sql` conserva filas existentes mediante `INSERT IGNORE`; no restaura modificaciones. Al terminar con el entorno Python: `deactivate`.
 
 ## Experimento de aprendizaje automático
 
@@ -149,4 +143,4 @@ Los CSV y las figuras ya presentes en `results/` se conservan. Los CSV de `data/
 
 ## Alcance de la verificación
 
-Consulta [el registro de esta revisión](docs/verificacion.md). El arranque completo con MySQL y la interacción en un navegador siguen pendientes. El canal fuera de banda carece de receptor y salida demostrada. El clasificador usa una heurística para agrupar variantes similares, puede producir falsos positivos y sus métricas sobre este conjunto no acreditan protección de una aplicación real.
+Consulta [la revisión web del 2 de diciembre de 2026](webPruebas/verificacion/revision_web_20261202.md). Se han comprobado el arranque de MySQL con el volumen existente, las consultas normales y las nuevas rutas mediante el cliente Flask y HTTP real en loopback. Quedan pendientes las demostraciones manuales de inyección, la interacción en navegador y la inicialización de un volumen vacío. [El registro anterior](docs/verificacion.md) es histórico. La técnica fuera de banda queda fuera del alcance práctico de esta versión. El clasificador usa una heurística para agrupar variantes similares, puede producir falsos positivos y sus métricas sobre este conjunto no acreditan protección de una aplicación real.

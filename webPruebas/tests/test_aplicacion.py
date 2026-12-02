@@ -1,12 +1,40 @@
 """Pruebas sin MySQL: HTTP real de Flask; ejecución SQL sustituida por dobles."""
 from decimal import Decimal
+from datetime import datetime
+from html.parser import HTMLParser
+import json
 import logging
 from unittest import TestCase
 from unittest.mock import patch
+from werkzeug.datastructures import MultiDict
 
 from app import create_app
 from consultas import CASOS, VERSIONES, ejecutar, plantilla
 from database.conexion import ErrorBD, ErrorConexion, conectar
+
+
+class Pagina(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.formularios = []
+        self.resultado = ""
+        self.en_resultado = False
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "form":
+            self.formularios.append(attrs)
+        if tag == "script" and attrs.get("id") == "resultado-inicial":
+            self.en_resultado = True
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.en_resultado = False
+
+    def handle_data(self, data):
+        if self.en_resultado:
+            self.resultado += data
 
 
 class AplicacionTests(TestCase):
@@ -26,9 +54,79 @@ class AplicacionTests(TestCase):
         self.assertEqual(html.count('<form data-caso="'), 5)
         for caso in CASOS:
             self.assertIn(f'id="entrada-{caso}"', html)
-        for recurso in ("app.js", "style.css"):
+        for recurso in ("app.js", "exportacion.js", "style.css"):
             with self.client.get(f"/static/{recurso}") as archivo:
                 self.assertEqual(archivo.status_code, 200)
+
+    def test_formularios_convencionales_por_caso_y_version(self):
+        with patch("app.ejecutar", return_value=(["dato"], [["ficticio"]])) as ejecutar_sql:
+            for version in VERSIONES:
+                for caso in CASOS:
+                    with self.subTest(version=version, caso=caso):
+                        url = f"/consultas/{version}/{caso}"
+                        html = self.client.get(url).get_data(as_text=True)
+                        for form in Pagina(html).formularios:
+                            self.assertEqual(form["method"], "post")
+                            self.assertEqual(form["action"], f"/consultas/{version}/{form['data-caso']}")
+                        ejecutar_sql.assert_not_called()
+                        entrada = "  ficticio á & + \n"
+                        respuesta = self.client.post(url, data={"entrada": entrada})
+                        self.assertEqual(respuesta.status_code, 200)
+                        datos = json.loads(Pagina(respuesta.get_data(as_text=True)).resultado)
+                        self.assertEqual(datos["entrada"], entrada)
+                        self.assertEqual(datos["version"], version)
+                        self.assertEqual(datos["caso"], caso)
+                        self.assertEqual(datos["estado_http"], respuesta.status_code)
+                        self.assertIsNotNone(datetime.fromisoformat(datos["fecha"]).tzinfo)
+                        self.assertGreaterEqual(datos["tiempo_ms"], 0)
+                        self.assertEqual(datos["filas"], [] if caso in ("booleana", "temporal") else [["ficticio"]])
+                        ejecutar_sql.assert_called_once_with(self.app.config, version, caso, entrada)
+                        ejecutar_sql.reset_mock()
+
+    def test_post_formulario_valida_entrada_antes_de_ejecutar(self):
+        with patch("app.ejecutar") as consulta:
+            for datos in ({}, {"entrada": "x" * 2001},
+                          MultiDict([("entrada", "1"), ("entrada", "2")])):
+                self.assertEqual(self.client.post("/consultas/corregidas/union", data=datos).status_code, 400)
+            for url in ("/consultas/otra/union", "/consultas/corregidas/otro"):
+                self.assertEqual(self.client.post(url, data={"entrada": "1"}).status_code, 404)
+            consulta.assert_not_called()
+
+    def test_formulario_respeta_canales_y_estado_de_error(self):
+        for version in VERSIONES:
+            for caso in CASOS:
+                url = f"/consultas/{version}/{caso}"
+                with self.subTest(caso=caso, version=version):
+                    with patch("app.ejecutar", side_effect=ErrorBD("DETALLE-PRIVADO")):
+                        html = self.client.post(url, data={"entrada": "1"}).get_data(as_text=True)
+                        self.assertEqual("DETALLE-PRIVADO" in html,
+                                         caso == "errores" and version == "vulnerables")
+                    with patch("app.ejecutar", side_effect=ErrorConexion("DETALLE-PRIVADO")):
+                        respuesta = self.client.post(url, data={"entrada": "1"})
+                        self.assertEqual(respuesta.status_code, 503)
+                        datos = json.loads(Pagina(respuesta.get_data(as_text=True)).resultado)
+                        self.assertEqual(datos["estado_http"], 503)
+                        self.assertNotIn("DETALLE-PRIVADO", respuesta.get_data(as_text=True))
+
+    def test_resultado_html_escapa_entrada_y_filas(self):
+        entrada = '</script><img src=x onerror="alert(1)">'
+        with patch("app.ejecutar", return_value=(["dato"], [[entrada]])):
+            html = self.client.post("/consultas/corregidas/union", data={"entrada": entrada}).get_data(as_text=True)
+        self.assertNotIn(entrada, html)
+        self.assertEqual(json.loads(Pagina(html).resultado)["entrada"], entrada)
+
+    def test_fuera_banda_retirado_sin_conexion_y_etiqueta_en_banda(self):
+        with patch("app.conectar") as conexion, patch("app.ejecutar") as consulta:
+            for metodo in (self.client.get, self.client.delete):
+                respuesta = metodo("/api/fuera-banda")
+                self.assertEqual(respuesta.status_code, 410)
+                self.assertFalse(respuesta.get_json()["disponible"])
+            html = self.client.get("/").get_data(as_text=True)
+            self.assertIn("Informes: consulta en banda", html)
+            self.assertNotIn("lab_emitir", html)
+            self.assertNotIn('id="receptor-eventos"', html)
+            conexion.assert_not_called()
+            consulta.assert_not_called()
 
     def test_entradas_invalidas_no_ejecutan_sql(self):
         casos = [None, [], "texto", {}, {"caso": []},
@@ -65,6 +163,9 @@ class AplicacionTests(TestCase):
                         respuesta = self.enviar(caso, version, entrada)
                         self.assertEqual(respuesta.status_code, 200)
                         datos = respuesta.get_json()
+                        self.assertEqual(datos["entrada"], entrada)
+                        self.assertEqual(datos["estado_http"], respuesta.status_code)
+                        self.assertIsNotNone(datetime.fromisoformat(datos["fecha"]).tzinfo)
                         if caso in ("booleana", "temporal"):
                             self.assertEqual(datos["filas"], [])
                             self.assertEqual(datos["columnas"], [])
@@ -77,8 +178,6 @@ class AplicacionTests(TestCase):
                             self.assertIsNone(datos["parametros"])
                             self.assertNotIn("{{entrada}}", datos["sql"])
                         self.assertGreaterEqual(datos["tiempo_ms"], 0)
-                        if caso == "fuera_banda":
-                            self.assertIn("pendiente", datos["aviso"])
 
     def test_booleana_sin_coincidencias(self):
         with patch("app.ejecutar", return_value=(["1"], [])):
