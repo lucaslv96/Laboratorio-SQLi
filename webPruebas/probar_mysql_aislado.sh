@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Solo operaciones normales. El proyecto y el volumen se crean para esta ejecución.
+# Operaciones normales y demostraciones de inyección (vulnerable frente a corregida).
+# El proyecto y el volumen se crean para esta ejecución y se eliminan al terminar.
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
 python_pruebas="${SQLI_TEST_PYTHON:-.venv/bin/python}"
@@ -28,6 +29,7 @@ printf 'Proyecto aislado: %s; MySQL en 127.0.0.1:%s\n' "$proyecto" "$puerto"
 trap limpiar EXIT
 compose_pruebas up -d --wait --wait-timeout 180 mysql
 SQLI_INTEGRACION=1 SQLI_TEST_DB_PORT="$puerto" "$python_pruebas" -B -m unittest discover -s tests -p test_integracion.py -v
+SQLI_INTEGRACION=1 SQLI_TEST_DB_PORT="$puerto" "$python_pruebas" -B -m unittest discover -s tests -p test_inyeccion.py -v
 # Comprobar también que repetir los datos de ejemplo no duplica las filas.
 compose_pruebas exec -T mysql mysql --protocol=socket -uroot '-pRootSoloLaboratorio_2026!' < database/datos.sql
 SQLI_INTEGRACION=1 SQLI_TEST_DB_PORT="$puerto" "$python_pruebas" -B -m unittest discover -s tests -p test_integracion.py -k test_01_datos_iniciales -v
