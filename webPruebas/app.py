@@ -6,6 +6,7 @@ from time import perf_counter
 from flask import Flask, abort, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
+from ataques import ATAQUES, POR_ID
 from consultas import CASOS, VERSIONES, ejecutar, plantilla, preparar
 from database.conexion import ErrorBD, ErrorConexion, conectar
 
@@ -124,6 +125,36 @@ def create_app(test_config=None):
             abort(404)
         respuesta, estado_http = procesar(version, caso, entrada)
         return jsonify(respuesta), estado_http
+
+    @app.get("/demo")
+    def demo():
+        return render_template("demo.html", ataques=[a.resumen() for a in ATAQUES],
+                               casos=CASOS, versiones=versiones)
+
+    @app.post("/api/demo")
+    def lanzar_demo():
+        """Envía la misma entrada a todas las versiones habilitadas, una junto a otra."""
+        datos = request.get_json(silent=True)
+        if not isinstance(datos, dict):
+            return jsonify(mensaje="Se esperaba un objeto JSON."), 400
+        ataque = POR_ID.get(datos.get("ataque")) if datos.get("ataque") is not None else None
+        if datos.get("ataque") is not None and ataque is None:
+            return jsonify(mensaje="Ataque desconocido."), 400
+        caso = datos.get("caso", ataque.caso if ataque else None)
+        entrada = datos.get("entrada", ataque.entrada if ataque else None)
+        if not isinstance(caso, str) or caso not in CASOS or not entrada_valida(entrada):
+            return jsonify(mensaje="Caso o entrada no válidos."), 400
+        if ataque and (caso != ataque.caso or entrada != ataque.entrada):
+            ataque = None  # Entrada modificada: sin veredicto predefinido.
+        resultados = {}
+        for version in versiones:
+            respuesta, _ = procesar(version, caso, entrada)
+            respuesta["plantilla"] = plantilla(version, caso)
+            if ataque:
+                respuesta["comprometida"] = ataque.comprometida(respuesta)
+            resultados[version] = respuesta
+        return jsonify(ataque=ataque.resumen() if ataque else None,
+                       caso=caso, entrada=entrada, resultados=resultados)
 
     def procesar(version, caso, entrada):
         inicio = perf_counter()
