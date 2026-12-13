@@ -1,84 +1,160 @@
-# Laboratorio de inyección SQL
+# Laboratorio de inyección SQL: antes y después de corregir
 
-Proyecto de la asignatura **Hacking Ético** del **Máster Universitario en Ciberseguridad**. Permite comparar consultas SQL vulnerables y parametrizadas en una aplicación web con datos ficticios, y estudiar por separado la clasificación de entradas normales y de inyección SQL mediante aprendizaje automático.
+[![Pruebas del laboratorio](https://github.com/lucaslv96/Laboratorio-SQLi/actions/workflows/pruebas.yml/badge.svg)](https://github.com/lucaslv96/Laboratorio-SQLi/actions/workflows/pruebas.yml)
+![Python](https://img.shields.io/badge/Python-3.13%20%7C%203.14-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask)
+![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker%20Compose-2496ED?logo=docker&logoColor=white)
 
-La aplicación contiene vulnerabilidades intencionadas para prácticas en un entorno local. Utilizar únicamente los datos ficticios incluidos y mantener los servicios en las direcciones locales configuradas.
+Aplicación web **deliberadamente vulnerable** que muestra, con MySQL real, cómo funciona la inyección SQL y por qué las consultas preparadas la neutralizan. Cada operación existe en dos versiones que conviven lado a lado: una **vulnerable**, que concatena la entrada en el texto SQL, y una **corregida**, que la envía como parámetro. Una batería de pruebas automáticas lanza 9 ataques contra las dos y verifica en CI que la vulnerable cae y la corregida resiste.
 
-## Funcionalidades y estructura
+Proyecto de la asignatura **Hacking Ético** del **Máster Universitario en Ciberseguridad**. Incluye además un experimento de aprendizaje automático para clasificar entradas normales y maliciosas.
 
-La web ofrece cinco formularios: productos por identificador, productos por categoría, informes, comprobación de usuario y comprobación de correo. `SQLI_VERSION` permite habilitar solo `vulnerables`, solo `corregidas` o `ambas` (valor predeterminado), tanto en la interfaz como en las rutas y la API. Muestra resultados, fecha, versión, estado HTTP, tiempo, plantilla SQL y parámetros. Incluye rutas HTTP convencionales por caso y versión, y exportación de las respuestas ya obtenidas en JSON y CSV. Incluye casos didácticos de errores, `UNION`, condiciones booleanas y retardos. **La técnica fuera de banda queda fuera del alcance práctico de esta versión**: el formulario de informes solo ejecuta una consulta en banda.
+![Demostración: el mismo ataque contra la versión vulnerable y la corregida](docs/img/demo.gif)
 
-El experimento compara regresión logística, SVM lineal y Random Forest sobre TF-IDF de caracteres. Selecciona por F1 macro en validación, evalúa el modelo elegido en prueba y realiza una demostración con 20 entradas. Es independiente de Flask: no filtra los formularios ni sustituye las consultas parametrizadas.
+## Qué demuestra el proyecto
 
-```text
-Code/
-├── webPruebas/             # Aplicación Flask y guía de prácticas detallada
-│   ├── app.py
-│   ├── requirements.txt   # Dependencias de la web
-│   ├── compose.yaml       # MySQL local del laboratorio
-│   ├── database/          # Conexión y scripts con datos ficticios
-│   ├── consultas/         # SQL vulnerable y corregido
-│   ├── templates/         # HTML
-│   ├── static/            # JavaScript y CSS
-│   ├── tests/             # Unitarias, integración e inyección antes/después
-│   ├── comparar_versiones.py # Entrada sugerida en las dos versiones
-│   └── verificacion/      # Evidencias anteriores de la web
-├── sqliML.ipynb            # Experimento y salidas guardadas
-├── ejecutar_ml.py          # Ejecución del notebook sin Jupyter
-├── requirements-ml.txt     # Dependencias del experimento
-├── data/                  # Datos de entrada y copias anteriores de CSV
-├── results/               # Resultados conservados y nuevas ejecuciones
-└── docs/verificacion.md    # Comprobaciones y limitaciones de esta revisión
+- **Explotación** de cinco técnicas sobre una base de datos real: basada en errores, `UNION`, tautologías, ciega booleana (con extracción carácter a carácter) y ciega temporal con `SLEEP`.
+- **Corrección** con consultas preparadas del conector de MySQL (`cursor(prepared=True)` y marcadores `%s`), comparable línea a línea con `diff -r consultas/vulnerables consultas/corregidas`.
+- **Defensa en profundidad**: cuenta de base de datos con solo `SELECT`, `MULTI_STATEMENTS` desactivado, `local_infile` y operaciones de archivo deshabilitadas, límite de tiempo por consulta y MySQL publicado solo en loopback. Por eso las sentencias apiladas (`; DELETE ...`) fallan incluso en la versión vulnerable.
+- **Verificación automatizada**: 69 pruebas Python (unitarias con dobles, integración y ataques contra MySQL 8.4 en un contenedor desechable), pruebas de JavaScript y un flujo de GitHub Actions que publica un informe HTML de cada ejecución.
+
+## Demostración lado a lado
+
+La página **`/demo`** permite elegir un ataque y ver, para cada versión, el SQL exacto que llega a MySQL (con la entrada del usuario resaltada), los parámetros enviados por separado, la respuesta y un veredicto. La entrada se puede editar para probar variantes propias.
+
+![UNION sobre la tabla de usuarios: la vulnerable devuelve nombres y saldos, la corregida 0 filas](docs/img/demo-union.png)
+
+Con **Lanzar los 9 ataques** se recorre el catálogo completo y se obtiene un resumen:
+
+![Resumen de los 9 ataques](docs/img/demo-resumen.png)
+
+El caso basado en errores muestra cómo un mensaje de MySQL expuesto al usuario puede filtrar datos de otra tabla:
+
+![EXTRACTVALUE filtra el correo de otro usuario en el mensaje de error](docs/img/demo-errores.png)
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    U[Navegador<br>/ y /demo] -->|POST /api/ejecutar<br>POST /api/demo| F[Flask<br>app.py]
+    T[pytest / unittest<br>comparar_versiones.py] -->|cliente de pruebas| F
+    F --> C[consultas/__init__.py]
+    C -->|plantilla con la entrada<br>concatenada| V[consultas/vulnerables/*.sql]
+    C -->|plantilla + parámetros<br>consulta preparada| K[consultas/corregidas/*.sql]
+    V --> M[(MySQL 8.4<br>Docker, 127.0.0.1:3307<br>cuenta solo SELECT)]
+    K --> M
+    A[ataques.py<br>catálogo de 9 ataques] -.-> F
+    A -.-> T
 ```
 
-## Requisitos previos
+- `webPruebas/consultas/` contiene cada consulta dos veces, con el mismo nombre de archivo. Las rutas de Flask nunca construyen SQL: solo eligen la plantilla.
+- `webPruebas/ataques.py` es la única fuente de los ataques: entrada, objetivo, explicación y una función que decide si la respuesta muestra una inyección con éxito. Lo comparten la página `/demo`, el modo explicativo de consola y las pruebas, así que lo que se enseña es exactamente lo que se verifica.
 
-Los comandos siguientes utilizan Bash en Linux. Se han comprobado Python **3.14.10**, Flask **3.1.3**, pandas **3.0.6**, scikit-learn **1.9.1** y Matplotlib **3.11.2**. Asumen que `python3` corresponde a la instalación elegida de Python; compruébalo con `python3 --version` antes de crear los entornos. Las dependencias se separan por componente; no hay que instalar las de ML para utilizar la web.
+## Catálogo de ataques
 
-Para MySQL se proporciona la imagen `mysql:8.4`, con Docker y Docker Compose. El arranque con la imagen estándar y el volumen existente se ha comprobado en la revisión del 2 de diciembre de 2026. El requisito `mysql-connector-python==9.5.0` se conserva: [MySQL documenta su compatibilidad con Python 3.14 y MySQL 8](https://dev.mysql.com/doc/connector-python/en/connector-python-versions.html), y está instalado en el entorno web comprobado. Se necesita acceso a los paquetes y a la imagen para la instalación inicial. Node.js solo se utiliza en la comprobación opcional del JavaScript.
+| Ataque | Técnica | Entrada | Vulnerable | Corregida |
+| --- | --- | --- | --- | --- |
+| Comilla suelta | Errores | `'` | Error 1064 con detalles de MySQL | 0 filas, sin error |
+| Fuga en el mensaje de error | Errores | `1 AND EXTRACTVALUE(1, CONCAT(0x7e, (SELECT email ...)))` | El correo de `ana` aparece en el error | 0 filas |
+| Tautología | En banda | `0 OR 1=1` | Los 10 productos | 0 filas |
+| UNION sobre usuarios | UNION | `' UNION ALL SELECT nombre, saldo FROM usuarios -- ` | Nombres y saldos de los 10 usuarios | 0 filas |
+| UNION sobre columna oculta | UNION | `0 UNION ALL SELECT titulo, secreto FROM informes` | Los 6 valores de `secreto` | 0 filas |
+| Condición booleana | Ciega booleana | `nadie' OR (SELECT nombre ...)='ana' -- ` | «Registrado.» para un usuario inexistente | Siempre «No registrado.» |
+| Extracción carácter a carácter | Ciega booleana | `nadie' OR SUBSTRING((SELECT email ...), 1, 1) = 'b' -- ` | Reconstruye `bruno@example.test` | No filtra nada |
+| Retardo con SLEEP | Ciega temporal | `... IF((...)='ana',SLEEP(0.6),0)=0) -- ` | Unos 600 ms más de respuesta | Tiempo normal |
+| Sentencias apiladas | Defensa en profundidad | `1; DELETE FROM productos` | Falla: sin multisentencia y cuenta solo `SELECT` | 0 filas, sin cambios |
 
-## Instalación y arranque de la web
+## Puesta en marcha rápida
 
-1. Obtén una copia del proyecto. Si se entrega mediante Git, ejecuta:
+Requisitos: Python 3.13 o superior, Docker con Docker Compose y, opcionalmente, Node.js para las pruebas de JavaScript.
 
-   ```bash
-   git clone https://github.com/lucaslv96/Laboratorio-SQLi.git Code
-   cd Code
-   ```
+```bash
+git clone https://github.com/lucaslv96/Laboratorio-SQLi.git
+cd Laboratorio-SQLi/webPruebas
+python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -r requirements-dev.txt   # Flask, conector MySQL, pytest y pytest-html
+docker compose up -d --wait                     # MySQL 8.4 con datos ficticios en 127.0.0.1:3307
+python app.py
+```
 
-   Si recibes un archivo comprimido, extráelo y abre una terminal en la carpeta que contiene este README. El remoto de esta copia es `lucaslv96/Laboratorio-SQLi`.
+- **http://127.0.0.1:5000/demo**: demostración lado a lado.
+- **http://127.0.0.1:5000**: laboratorio completo, con los cinco formularios, selector de versión, SQL y parámetros de cada ejecución y exportación de resultados en JSON y CSV.
 
-2. Crea y activa el entorno de la web e instala sus dependencias:
+> La aplicación contiene vulnerabilidades intencionadas. Escucha solo en `127.0.0.1`, usa datos ficticios y no debe exponerse a otras redes.
 
-   ```bash
-   cd webPruebas
-   python3 -m venv .venv
-   source .venv/bin/activate
-   python -m pip install -r requirements.txt
-   python verificar_entorno.py
-   ```
+## Recorrido explicado en consola
 
-3. Con Docker en ejecución, crea e inicializa MySQL:
+`comparar_versiones.py --explicar` ejecuta cada ataque paso a paso: objetivo, entrada, SQL resultante en cada versión con la parte del usuario resaltada, respuesta de MySQL, veredicto y explicación. Con `--pausa` espera a pulsar Intro entre ataques, útil para presentarlo en directo.
 
-   ```bash
-   docker compose config --quiet
-   docker compose up -d --wait
-   python verificar_entorno.py --base-datos
-   ```
+```bash
+python comparar_versiones.py --explicar --pausa
+python comparar_versiones.py --explicar --ataque booleana --ataque temporal
+python comparar_versiones.py                     # Tabla breve con la entrada sugerida de cada caso
+```
 
-   Con un volumen vacío se ejecutan, por orden, `database/inicializar.sql`, `database/datos.sql` y `database/usuario_contenedor.sql`. Crean la base `sqli_laboratorio`, una cuenta de solo lectura y diez productos, diez usuarios y seis informes ficticios. El puerto se publica en `127.0.0.1:3307`.
+![Modo explicativo en consola](docs/img/terminal-explicar.png)
 
-4. Arranca Flask desde `webPruebas/`:
+## Pruebas e informes
 
-   ```bash
-   python app.py
-   ```
+| Conjunto | Archivo | MySQL | Qué cubre |
+| --- | --- | --- | --- |
+| Unitarias | `test_aplicacion.py`, `test_conexion.py`, `test_configuracion.py`, `test_demo.py` | No (dobles) | Rutas, validación, escapado HTML, modos de versión, API de la demo |
+| Integración | `test_integracion.py` | Sí | Operaciones normales, permisos de la cuenta, configuración de MySQL |
+| Inyección | `test_inyeccion.py` | Sí | 11 escenarios detallados: extracción ciega completa, medianas de tiempo, formulario HTML |
+| Catálogo | `test_catalogo_ataques.py` | Sí | Cada ataque de `ataques.py` contra cada versión (18 pruebas) |
+| JavaScript | `test_exportacion.js` | No | Exportación de resultados |
 
-   Accede a **http://127.0.0.1:5000**. Pulsa **Comprobar base de datos**, elige una versión, introduce un valor y pulsa **Ejecutar**. Prueba `1` en productos e informes, `perifericos` en categoría, `ana` en usuario y `ana@example.test` en correo. Cambia la versión y repite la entrada. Los resultados anteriores conservan la versión en que se ejecutaron. Consulta **Ver SQL utilizado y parámetros** para comparar la concatenación con la parametrización.
+Desde `webPruebas/`, con el entorno activo y MySQL en marcha:
 
-Los ejemplos de inyección, resultados esperados y criterios de las pruebas están en [la guía de prácticas](webPruebas/README.md).
+```bash
+python -m pytest                                   # Sin MySQL: solo unitarias (el resto se omite)
+SQLI_INTEGRACION=1 python -m pytest \
+    --informe-ataques=informe/ataques.html \
+    --html=informe/pruebas.html --self-contained-html
+```
 
-## Configuración de la base de datos
+`informe/ataques.html` es una matriz ataque × versión: en rojo cuando la consulta concatenada se ve alterada, en verde cuando la preparada resiste, y en rojo sólido si alguna prueba no se comporta como se espera. `informe/pruebas.html` es el informe detallado de pytest-html, con lo que comprueba cada prueba y el efecto observado en MySQL.
+
+![Informe HTML de los ataques](docs/img/informe-ataques.png)
+
+Para ejecutarlo todo en una instancia de MySQL **desechable** (volumen nuevo en `127.0.0.1:13307`, eliminado al terminar):
+
+```bash
+SQLI_TEST_PYTHON=.venv/bin/python SQLI_INFORME_DIR=informe bash probar_mysql_aislado.sh
+```
+
+Sin `SQLI_INFORME_DIR` usa solo `unittest`, sin dependencias de desarrollo. **GitHub Actions** (`.github/workflows/pruebas.yml`) ejecuta las unitarias, las de JavaScript y este script en cada push y pull request, y adjunta los dos informes HTML como artefacto `informe-pruebas` de la ejecución.
+
+## Estructura
+
+```text
+Laboratorio-SQLi/
+├── webPruebas/                 # Aplicación Flask (guía detallada en webPruebas/README.md)
+│   ├── app.py                  # Rutas, API y página /demo
+│   ├── ataques.py              # Catálogo de ataques compartido por demo, consola y pruebas
+│   ├── comparar_versiones.py   # Comparación en consola y modo --explicar
+│   ├── consultas/
+│   │   ├── vulnerables/*.sql   # Entrada concatenada ({{entrada}})
+│   │   └── corregidas/*.sql    # Marcadores %s y consulta preparada
+│   ├── database/               # Conexión endurecida y scripts con datos ficticios
+│   ├── templates/, static/     # Interfaz del laboratorio y de la demo
+│   ├── tests/                  # Unitarias, integración, inyección, catálogo e informes (conftest.py)
+│   ├── compose.yaml            # MySQL 8.4 local
+│   └── probar_mysql_aislado.sh # Batería completa en MySQL desechable
+├── docs/img/                   # Capturas y GIF de este README
+├── sqliML.ipynb, ejecutar_ml.py  # Experimento de clasificación con aprendizaje automático
+├── data/, results/             # Datos y resultados del experimento
+└── .github/workflows/pruebas.yml
+```
+
+## Referencia
+
+### Instalación paso a paso
+
+La [guía de `webPruebas`](webPruebas/README.md) detalla la instalación sin Docker, las rutas HTTP convencionales, la API, los modos `SQLI_VERSION=vulnerables|corregidas|ambas` y los permisos de la cuenta de MySQL.
+
+### Configuración de la base de datos
 
 La configuración predeterminada coincide con Compose y no requiere crear archivos locales:
 
@@ -107,58 +183,13 @@ cp config_local.example.py config_local.py
 
 Ajusta el puerto (habitualmente `3306`) o el socket en el archivo local. No ejecutes `usuario_contenedor.sql` para esta alternativa. Si la cuenta `sqli_lab` ya existe, el script conserva su contraseña y permisos anteriores; la aplicación debe usar una cuenta del laboratorio con solo `SELECT`.
 
-## Comprobaciones, parada y restauración
-
-Desde `webPruebas/`, con su entorno activo:
-
-```bash
-python -m unittest discover -s tests -v
-node --check static/app.js           # Opcional; requiere Node.js
-node --check static/exportacion.js
-node tests/test_exportacion.js
-docker compose config --quiet
-```
-
-Las pruebas unitarias utilizan dobles del conector y no acreditan ejecución SQL. Las pruebas con MySQL real (ocho de integración y once de inyección) se omiten por defecto y se activan con `SQLI_INTEGRACION=1`. Con MySQL inicializado:
-
-```bash
-python verificar_entorno.py --base-datos
-SQLI_INTEGRACION=1 python -m unittest discover -s tests -v
-```
-
-Para probar la inicialización desde cero sin usar volúmenes existentes, ejecuta `bash probar_mysql_aislado.sh` desde `webPruebas/`. Crea un proyecto aleatorio con su propio volumen y MySQL en `127.0.0.1:13307`, comprueba las operaciones normales, las demostraciones de inyección y la recarga de datos sin duplicados y elimina únicamente los recursos recién creados. Es la forma más sencilla de ejecutar toda la batería con una sola orden. La [guía de la web](webPruebas/README.md) explica cómo cambiar el puerto de pruebas y el intérprete Python.
+### Parada y restauración
 
 Detén Flask con `Ctrl+C`. `docker compose down` detiene MySQL y conserva el volumen. Los scripts solo inicializan automáticamente un volumen vacío. No es necesario borrar volúmenes para arrancar. Recargar `datos.sql` conserva filas existentes mediante `INSERT IGNORE`; no restaura modificaciones. Al terminar con el entorno Python: `deactivate`.
 
-## Pruebas de inyección SQL: antes y después de corregir
+### Experimento de aprendizaje automático
 
-Las versiones conviven en paralelo: `webPruebas/consultas/vulnerables/*.sql` concatena la entrada en el SQL y `webPruebas/consultas/corregidas/*.sql` usa marcadores `%s` con consultas preparadas. Cada caso tiene el mismo nombre de archivo en las dos carpetas, así que se pueden comparar con `diff -r consultas/vulnerables consultas/corregidas`.
-
-`webPruebas/tests/test_inyeccion.py` envía la **misma entrada maliciosa a las dos versiones** contra MySQL real y comprueba que la vulnerable se ve alterada y la corregida la trata como dato:
-
-| Técnica | Entrada (resumen) | Vulnerable | Corregida |
-| --- | --- | --- | --- |
-| Errores | `'` y `1 AND EXTRACTVALUE(...)` | Error 1064; el correo de `ana` aparece en el mensaje | 0 filas, sin detalles de error |
-| Tautología | `0 OR 1=1` | Devuelve los 10 productos | 0 filas |
-| UNION | `' UNION ALL SELECT nombre, saldo FROM usuarios -- ` | Nombres y saldos de los 10 usuarios | 0 filas |
-| UNION en informes | `0 UNION ALL SELECT titulo, secreto FROM informes` | Revela la columna `secreto` | 0 filas |
-| Booleana | `nadie' OR (...)='ana' -- ` y extracción carácter a carácter | «Registrado.» y reconstruye `bruno@example.test` | Siempre «No registrado.» |
-| Temporal | `... IF(...,SLEEP(0.6),0) ...` | Unos 600 ms más que la entrada normal | Sin retardo |
-| Apiladas | `1; DELETE FROM productos` | Falla: sin `MULTI_STATEMENTS` y cuenta de solo `SELECT` | Falla; los datos no cambian |
-
-Ejecución rápida desde `webPruebas/` con el entorno activo:
-
-```bash
-docker compose up -d --wait                       # MySQL del laboratorio
-SQLI_INTEGRACION=1 python -m unittest tests.test_inyeccion -v
-python comparar_versiones.py                      # Tabla en consola: vulnerable frente a corregida
-```
-
-O todo de una vez, en una instancia MySQL desechable: `SQLI_TEST_PYTHON=.venv/bin/python bash probar_mysql_aislado.sh`. El flujo de GitHub Actions `.github/workflows/pruebas.yml` ejecuta las pruebas unitarias, las de JavaScript y este script en cada push y pull request.
-
-## Experimento de aprendizaje automático
-
-Desde la raíz `Code/`, en una terminal independiente:
+Desde la raíz del repositorio, en una terminal independiente:
 
 ```bash
 python3 -m venv .venv-ml
@@ -174,6 +205,6 @@ El experimento lee la copia local `data/raw/payload_full.csv` de [HttpParamsData
 
 Los CSV y las figuras ya presentes en `results/` se conservan. Los CSV de `data/` son copias anteriores: su prueba manual contiene `rock and roll`, mientras que el notebook y `results/` contienen `lock and stock`. No son intercambiables.
 
-## Alcance de la verificación
+### Alcance y limitaciones
 
-Consulta [el mantenimiento actual](webPruebas/verificacion/mantenimiento_20261202.md). Han pasado 26 pruebas Python con dobles, ocho integraciones con MySQL nuevo, once demostraciones de inyección antes/después con MySQL 8.4 real y siete pruebas JavaScript con dobles. Se ha comprobado la inicialización de un volumen vacío en un proyecto independiente y la recarga de datos sin duplicados, conservando los volúmenes anteriores. Quedan pendientes la interacción y descarga en un navegador real y una instalación limpia en otro equipo. [La revisión web anterior](webPruebas/verificacion/revision_web_20261202.md) y [el registro previo](docs/verificacion.md) son históricos. La técnica fuera de banda queda fuera del alcance práctico de esta versión. El clasificador usa una heurística para agrupar variantes similares, puede producir falsos positivos y sus métricas sobre este conjunto no acreditan protección de una aplicación real.
+En cada push, GitHub Actions ejecuta 32 pruebas Python con dobles, 8 de integración, 11 escenarios de inyección y 18 pruebas del catálogo de ataques contra un MySQL 8.4 recién creado, además de las pruebas de JavaScript. La página `/demo` se ha comprobado en Chromium. La técnica fuera de banda queda fuera del alcance práctico de esta versión: el formulario de informes ejecuta una consulta en banda. El clasificador de aprendizaje automático usa una heurística para agrupar variantes similares, puede producir falsos positivos y sus métricas sobre este conjunto no acreditan la protección de una aplicación real; no sustituye a las consultas parametrizadas. Los registros de [mantenimiento](webPruebas/verificacion/mantenimiento_20261202.md), de [revisión web](webPruebas/verificacion/revision_web_20261202.md) y de [verificación](docs/verificacion.md) anteriores son históricos.

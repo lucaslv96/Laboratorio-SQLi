@@ -107,6 +107,8 @@ Las tarjetas conservan entradas sugeridas y resultados esperados para errores de
 
 Compara cada entrada en las dos versiones. UNION muestra filas; booleana solo indica presencia o ausencia; temporal mantiene el mensaje genérico y muestra el tiempo. Para estudiar un retardo, compara varias muestras con una entrada normal: una sola respuesta lenta no demuestra la técnica. En informes, la entrada sugerida usa UNION para revelar la columna `secreto`, que la aplicación nunca muestra. `python comparar_versiones.py` ejecuta la entrada sugerida de cada caso en las dos versiones y muestra el resultado en consola. No se añaden segundo orden ni errores condicionales.
 
+La página **http://127.0.0.1:5000/demo** lanza los nueve ataques de `ataques.py` contra las dos versiones a la vez y muestra el SQL, los parámetros y la respuesta de cada una lado a lado (`POST /api/demo` con `{"ataque": "<id>"}` o `{"caso": ..., "entrada": ...}`). En consola, `python comparar_versiones.py --explicar [--pausa] [--ataque <id>]` hace el mismo recorrido paso a paso. Los informes HTML de las pruebas se describen en el [README principal](../README.md#pruebas-e-informes).
+
 ## Pruebas y estado de validación
 
 Desde `webPruebas/`:
