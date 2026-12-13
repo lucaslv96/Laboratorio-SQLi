@@ -8,7 +8,7 @@
 
 Aplicación web **deliberadamente vulnerable** que muestra, con MySQL real, cómo funciona la inyección SQL y por qué las consultas preparadas la neutralizan. Cada operación existe en dos versiones que conviven lado a lado: una **vulnerable**, que concatena la entrada en el texto SQL, y una **corregida**, que la envía como parámetro. Una batería de pruebas automáticas lanza 9 ataques contra las dos y verifica en CI que la vulnerable cae y la corregida resiste.
 
-Proyecto de la asignatura **Hacking Ético** del **Máster Universitario en Ciberseguridad**. Incluye además un experimento de aprendizaje automático para clasificar entradas normales y maliciosas.
+Proyecto de la asignatura **Hacking Ético** del **Máster Universitario en Ciberseguridad**.
 
 ![Demostración: el mismo ataque contra la versión vulnerable y la corregida](docs/img/demo.gif)
 
@@ -143,8 +143,6 @@ Laboratorio-SQLi/
 │   ├── compose.yaml            # MySQL 8.4 local
 │   └── probar_mysql_aislado.sh # Batería completa en MySQL desechable
 ├── docs/img/                   # Capturas y GIF de este README
-├── sqliML.ipynb, ejecutar_ml.py  # Experimento de clasificación con aprendizaje automático
-├── data/, results/             # Datos y resultados del experimento
 └── .github/workflows/pruebas.yml
 ```
 
@@ -187,24 +185,6 @@ Ajusta el puerto (habitualmente `3306`) o el socket en el archivo local. No ejec
 
 Detén Flask con `Ctrl+C`. `docker compose down` detiene MySQL y conserva el volumen. Los scripts solo inicializan automáticamente un volumen vacío. No es necesario borrar volúmenes para arrancar. Recargar `datos.sql` conserva filas existentes mediante `INSERT IGNORE`; no restaura modificaciones. Al terminar con el entorno Python: `deactivate`.
 
-### Experimento de aprendizaje automático
-
-Desde la raíz del repositorio, en una terminal independiente:
-
-```bash
-python3 -m venv .venv-ml
-source .venv-ml/bin/activate
-python -m pip install -r requirements-ml.txt
-python ejecutar_ml.py
-deactivate
-```
-
-El lanzador ejecuta las celdas de `sqliML.ipynb` en orden, sin abrir ventanas ni modificar el notebook. Cada ejecución crea `results/ejecuciones/<fecha_hora>/` con `resultados_sqli.csv`, `pruebas_manuales_sqli.csv`, `f1_validacion.png` y `matriz_confusion_prueba.png`. También imprime particiones, métricas y resultados manuales. Puedes detenerlo con `Ctrl+C`; la carpeta podría contener salidas parciales.
-
-El experimento lee la copia local `data/raw/payload_full.csv` de [HttpParamsDataset, revisión fijada en el notebook](https://github.com/Morzeux/HttpParamsDataset/tree/5bfa1d5f2043e539d4d0ac7a5111686eb7c34a98); no descarga datos al ejecutarse. `data/raw/sajid576/` se conserva como recurso previo y no interviene en este experimento. Si utilizas un editor de notebooks con kernel Python, ejecuta todas las celdas desde la raíz y selecciona el entorno ML.
-
-Los CSV y las figuras ya presentes en `results/` se conservan. Los CSV de `data/` son copias anteriores: su prueba manual contiene `rock and roll`, mientras que el notebook y `results/` contienen `lock and stock`. No son intercambiables.
-
 ### Alcance y limitaciones
 
-En cada push, GitHub Actions ejecuta 32 pruebas Python con dobles, 8 de integración, 11 escenarios de inyección y 18 pruebas del catálogo de ataques contra un MySQL 8.4 recién creado, además de las pruebas de JavaScript. La página `/demo` se ha comprobado en Chromium. La técnica fuera de banda queda fuera del alcance práctico de esta versión: el formulario de informes ejecuta una consulta en banda. El clasificador de aprendizaje automático usa una heurística para agrupar variantes similares, puede producir falsos positivos y sus métricas sobre este conjunto no acreditan la protección de una aplicación real; no sustituye a las consultas parametrizadas. Los registros de [mantenimiento](webPruebas/verificacion/mantenimiento_20261202.md), de [revisión web](webPruebas/verificacion/revision_web_20261202.md) y de [verificación](docs/verificacion.md) anteriores son históricos.
+En cada push, GitHub Actions ejecuta 32 pruebas Python con dobles, 8 de integración, 11 escenarios de inyección y 18 pruebas del catálogo de ataques contra un MySQL 8.4 recién creado, además de las pruebas de JavaScript. La página `/demo` se ha comprobado en Chromium. La técnica fuera de banda queda fuera del alcance práctico de esta versión: el formulario de informes ejecuta una consulta en banda. Los registros de [mantenimiento](webPruebas/verificacion/mantenimiento_20261202.md), de [revisión web](webPruebas/verificacion/revision_web_20261202.md) y de [verificación](docs/verificacion.md) anteriores son históricos.
