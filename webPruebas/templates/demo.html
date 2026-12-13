@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demostración · Inyección SQL: vulnerable frente a corregida</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='demo.css') }}">
+  <script src="{{ url_for('static', filename='demo.js') }}" defer></script>
+</head>
+<body>
+  <header class="cabecera">
+    <div>
+      <p class="antetitulo">Laboratorio de inyección SQL · Flask + MySQL 8.4</p>
+      <h1>La misma entrada, dos consultas</h1>
+      <p class="subtitulo">Elige un ataque y observa el SQL que llega a MySQL y lo que devuelve cada versión: concatenación de texto frente a consulta preparada con parámetros.</p>
+    </div>
+    <a class="volver" href="{{ url_for('index') }}">Laboratorio completo</a>
+  </header>
+
+  <div class="disposicion">
+    <nav class="ataques" aria-label="Ataques disponibles">
+      <h2>Ataques</h2>
+      <ol>
+        {% for ataque in ataques %}
+        <li><button type="button" class="ataque" data-id="{{ ataque.id }}" aria-pressed="false">
+          <span class="tecnica">{{ ataque.tecnica }}</span>
+          <span class="titulo">{{ ataque.titulo }}</span>
+        </button></li>
+        {% endfor %}
+      </ol>
+      <button type="button" id="lanzar-todos" class="secundario">Lanzar los {{ ataques | length }} ataques</button>
+    </nav>
+
+    <main>
+      <section class="ficha" aria-live="polite">
+        <p class="tecnica" id="ficha-tecnica"></p>
+        <h2 id="ficha-titulo">Selecciona un ataque</h2>
+        <p id="ficha-objetivo"></p>
+      </section>
+
+      <form id="formulario" class="formulario">
+        <label for="caso">Operación</label>
+        <select id="caso">
+          {% for id, caso in casos.items() %}<option value="{{ id }}">{{ caso.operacion }} ({{ caso.campo | lower }})</option>{% endfor %}
+        </select>
+        <label for="entrada">Entrada del usuario</label>
+        <div class="campo">
+          <input id="entrada" type="text" maxlength="2000" autocomplete="off" spellcheck="false">
+          <button type="submit">Lanzar contra {{ 'las dos versiones' if versiones | length == 2 else 'la versión habilitada' }}</button>
+        </div>
+        <p class="nota">Puedes editar la entrada. Si cambia respecto al ataque elegido, se muestran los resultados sin veredicto automático.</p>
+      </form>
+
+      <section class="comparacion" aria-label="Resultados">
+        {% for version in versiones %}
+        <article class="columna {{ version }}" data-version="{{ version }}">
+          <header>
+            <h3>{{ 'Versión vulnerable' if version == 'vulnerables' else 'Versión corregida' }}</h3>
+            <p>{{ 'La entrada se concatena dentro del SQL.' if version == 'vulnerables' else 'La entrada viaja aparte, como parámetro %s.' }}</p>
+            <span class="veredicto" hidden></span>
+          </header>
+          <h4>SQL enviado a MySQL</h4>
+          <pre class="sql"><code></code></pre>
+          <p class="parametros"></p>
+          <h4>Respuesta</h4>
+          <div class="respuesta"><p class="mensaje">Sin ejecutar.</p><p class="medicion"></p><div class="tabla"></div></div>
+          <p class="explicacion"></p>
+        </article>
+        {% endfor %}
+      </section>
+
+      <section id="resumen" class="resumen" hidden>
+        <h2>Resumen de los ataques</h2>
+        <table>
+          <thead><tr><th scope="col">Ataque</th><th scope="col">Técnica</th>{% for version in versiones %}<th scope="col">{{ 'Vulnerable' if version == 'vulnerables' else 'Corregida' }}</th>{% endfor %}</tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+  <footer>Datos ficticios. Aplicación deliberadamente vulnerable: ejecútala solo en local.</footer>
+  <script id="ataques" type="application/json">{{ ataques | tojson }}</script>
+  <script id="versiones" type="application/json">{{ versiones | tojson }}</script>
+</body>
+</html>
