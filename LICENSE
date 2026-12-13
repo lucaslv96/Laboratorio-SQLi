@@ -1,0 +1,37 @@
+MIT License
+
+Copyright (c) 2026 lucaslv96
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+Educational use notice / Aviso de uso educativo
+
+This software is a deliberately vulnerable application created for teaching
+purposes. Run it only in isolated local environments and use the attack
+techniques it contains only against systems you own or are explicitly
+authorized to test. Never deploy the vulnerable version on a public or
+production system.
+
+Esta aplicación es deliberadamente vulnerable y tiene fines exclusivamente
+educativos. Ejecútala solo en entornos locales aislados y utiliza las técnicas
+de ataque que contiene únicamente contra sistemas propios o con autorización
+expresa. No despliegues la versión vulnerable en sistemas públicos ni en
+producción.

@@ -143,7 +143,8 @@ Laboratorio-SQLi/
 │   ├── compose.yaml            # MySQL 8.4 local
 │   └── probar_mysql_aislado.sh # Batería completa en MySQL desechable
 ├── docs/img/                   # Capturas y GIF de este README
-└── .github/workflows/pruebas.yml
+├── .github/workflows/pruebas.yml
+└── LICENSE
 ```
 
 ## Referencia
@@ -188,3 +189,7 @@ Detén Flask con `Ctrl+C`. `docker compose down` detiene MySQL y conserva el vol
 ### Alcance y limitaciones
 
 En cada push, GitHub Actions ejecuta 32 pruebas Python con dobles, 8 de integración, 11 escenarios de inyección y 18 pruebas del catálogo de ataques contra un MySQL 8.4 recién creado, además de las pruebas de JavaScript. La página `/demo` se ha comprobado en Chromium. La técnica fuera de banda queda fuera del alcance práctico de esta versión: el formulario de informes ejecuta una consulta en banda. Los registros de [mantenimiento](webPruebas/verificacion/mantenimiento_20261202.md), de [revisión web](webPruebas/verificacion/revision_web_20261202.md) y de [verificación](docs/verificacion.md) anteriores son históricos.
+
+## Licencia
+
+Distribuido bajo la [licencia MIT](LICENSE). La aplicación es **deliberadamente vulnerable** y tiene fines exclusivamente educativos: ejecútala solo en local y aplica las técnicas únicamente contra sistemas propios o con autorización expresa.
