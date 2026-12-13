@@ -20,7 +20,8 @@ Code/
 │   ├── consultas/         # SQL vulnerable y corregido
 │   ├── templates/         # HTML
 │   ├── static/            # JavaScript y CSS
-│   ├── tests/             # Pruebas unitarias e integración opcional
+│   ├── tests/             # Unitarias, integración e inyección antes/después
+│   ├── comparar_versiones.py # Entrada sugerida en las dos versiones
 │   └── verificacion/      # Evidencias anteriores de la web
 ├── sqliML.ipynb            # Experimento y salidas guardadas
 ├── ejecutar_ml.py          # Ejecución del notebook sin Jupyter
@@ -118,16 +119,42 @@ node tests/test_exportacion.js
 docker compose config --quiet
 ```
 
-Las pruebas unitarias utilizan dobles del conector y no acreditan ejecución SQL. Las ocho pruebas de integración se omiten por defecto. `SQLI_INTEGRACION=1` solo ejecuta operaciones normales y lee permisos y configuración; no ejecuta demostraciones de inyección. Con MySQL inicializado:
+Las pruebas unitarias utilizan dobles del conector y no acreditan ejecución SQL. Las pruebas con MySQL real (ocho de integración y once de inyección) se omiten por defecto y se activan con `SQLI_INTEGRACION=1`. Con MySQL inicializado:
 
 ```bash
 python verificar_entorno.py --base-datos
 SQLI_INTEGRACION=1 python -m unittest discover -s tests -v
 ```
 
-Para probar la inicialización desde cero sin usar volúmenes existentes, ejecuta `bash probar_mysql_aislado.sh` desde `webPruebas/`. Crea un proyecto aleatorio con su propio volumen y MySQL en `127.0.0.1:13307`, comprueba las operaciones normales y la recarga de datos sin duplicados y elimina únicamente los recursos recién creados. La [guía de la web](webPruebas/README.md) explica cómo cambiar el puerto de pruebas y el intérprete Python.
+Para probar la inicialización desde cero sin usar volúmenes existentes, ejecuta `bash probar_mysql_aislado.sh` desde `webPruebas/`. Crea un proyecto aleatorio con su propio volumen y MySQL en `127.0.0.1:13307`, comprueba las operaciones normales, las demostraciones de inyección y la recarga de datos sin duplicados y elimina únicamente los recursos recién creados. Es la forma más sencilla de ejecutar toda la batería con una sola orden. La [guía de la web](webPruebas/README.md) explica cómo cambiar el puerto de pruebas y el intérprete Python.
 
 Detén Flask con `Ctrl+C`. `docker compose down` detiene MySQL y conserva el volumen. Los scripts solo inicializan automáticamente un volumen vacío. No es necesario borrar volúmenes para arrancar. Recargar `datos.sql` conserva filas existentes mediante `INSERT IGNORE`; no restaura modificaciones. Al terminar con el entorno Python: `deactivate`.
+
+## Pruebas de inyección SQL: antes y después de corregir
+
+Las versiones conviven en paralelo: `webPruebas/consultas/vulnerables/*.sql` concatena la entrada en el SQL y `webPruebas/consultas/corregidas/*.sql` usa marcadores `%s` con consultas preparadas. Cada caso tiene el mismo nombre de archivo en las dos carpetas, así que se pueden comparar con `diff -r consultas/vulnerables consultas/corregidas`.
+
+`webPruebas/tests/test_inyeccion.py` envía la **misma entrada maliciosa a las dos versiones** contra MySQL real y comprueba que la vulnerable se ve alterada y la corregida la trata como dato:
+
+| Técnica | Entrada (resumen) | Vulnerable | Corregida |
+| --- | --- | --- | --- |
+| Errores | `'` y `1 AND EXTRACTVALUE(...)` | Error 1064; el correo de `ana` aparece en el mensaje | 0 filas, sin detalles de error |
+| Tautología | `0 OR 1=1` | Devuelve los 10 productos | 0 filas |
+| UNION | `' UNION ALL SELECT nombre, saldo FROM usuarios -- ` | Nombres y saldos de los 10 usuarios | 0 filas |
+| UNION en informes | `0 UNION ALL SELECT titulo, secreto FROM informes` | Revela la columna `secreto` | 0 filas |
+| Booleana | `nadie' OR (...)='ana' -- ` y extracción carácter a carácter | «Registrado.» y reconstruye `bruno@example.test` | Siempre «No registrado.» |
+| Temporal | `... IF(...,SLEEP(0.6),0) ...` | Unos 600 ms más que la entrada normal | Sin retardo |
+| Apiladas | `1; DELETE FROM productos` | Falla: sin `MULTI_STATEMENTS` y cuenta de solo `SELECT` | Falla; los datos no cambian |
+
+Ejecución rápida desde `webPruebas/` con el entorno activo:
+
+```bash
+docker compose up -d --wait                       # MySQL del laboratorio
+SQLI_INTEGRACION=1 python -m unittest tests.test_inyeccion -v
+python comparar_versiones.py                      # Tabla en consola: vulnerable frente a corregida
+```
+
+O todo de una vez, en una instancia MySQL desechable: `SQLI_TEST_PYTHON=.venv/bin/python bash probar_mysql_aislado.sh`. El flujo de GitHub Actions `.github/workflows/pruebas.yml` ejecuta las pruebas unitarias, las de JavaScript y este script en cada push y pull request.
 
 ## Experimento de aprendizaje automático
 
@@ -149,4 +176,4 @@ Los CSV y las figuras ya presentes en `results/` se conservan. Los CSV de `data/
 
 ## Alcance de la verificación
 
-Consulta [el mantenimiento actual](webPruebas/verificacion/mantenimiento_20261202.md). Han pasado 26 pruebas Python con dobles, ocho integraciones con MySQL nuevo y siete pruebas JavaScript con dobles. Se ha comprobado la inicialización de un volumen vacío en un proyecto independiente y la recarga de datos sin duplicados, conservando los volúmenes anteriores. Quedan pendientes las demostraciones manuales de inyección, la interacción y descarga en un navegador real y una instalación limpia en otro equipo. [La revisión web anterior](webPruebas/verificacion/revision_web_20261202.md) y [el registro previo](docs/verificacion.md) son históricos. La técnica fuera de banda queda fuera del alcance práctico de esta versión. El clasificador usa una heurística para agrupar variantes similares, puede producir falsos positivos y sus métricas sobre este conjunto no acreditan protección de una aplicación real.
+Consulta [el mantenimiento actual](webPruebas/verificacion/mantenimiento_20261202.md). Han pasado 26 pruebas Python con dobles, ocho integraciones con MySQL nuevo, once demostraciones de inyección antes/después con MySQL 8.4 real y siete pruebas JavaScript con dobles. Se ha comprobado la inicialización de un volumen vacío en un proyecto independiente y la recarga de datos sin duplicados, conservando los volúmenes anteriores. Quedan pendientes la interacción y descarga en un navegador real y una instalación limpia en otro equipo. [La revisión web anterior](webPruebas/verificacion/revision_web_20261202.md) y [el registro previo](docs/verificacion.md) son históricos. La técnica fuera de banda queda fuera del alcance práctico de esta versión. El clasificador usa una heurística para agrupar variantes similares, puede producir falsos positivos y sus métricas sobre este conjunto no acreditan protección de una aplicación real.
