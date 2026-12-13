@@ -1,4 +1,4 @@
-# Entornos y cachés de Python/Jupyter.
+# Entornos y cachés de Python.
 .venv/
 .venv-*/
 venv/
@@ -8,7 +8,6 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.ipynb_checkpoints/
 .coverage
 htmlcov/
 

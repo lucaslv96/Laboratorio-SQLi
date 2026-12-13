@@ -1,6 +1,6 @@
 # webPruebas: laboratorio local de inyección SQL
 
-Aplicación universitaria propia de Hacking Ético, con Flask, MySQL 8.4 y datos ficticios. Conserva consultas deliberadamente vulnerables y consultas corregidas con parámetros reales. El experimento de aprendizaje automático es independiente y no interviene en la web.
+Aplicación universitaria propia de Hacking Ético, con Flask, MySQL 8.4 y datos ficticios. Conserva consultas deliberadamente vulnerables y consultas corregidas con parámetros reales.
 
 ## Instalación y arranque
 

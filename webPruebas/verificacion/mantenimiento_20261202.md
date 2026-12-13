@@ -14,7 +14,7 @@ Las cinco consultas corregidas ya usaban `cursor(prepared=True)` y `cursor.execu
 
 `probar_mysql_aislado.sh` crea un proyecto Compose aleatorio con un volumen nuevo, ejecuta las integraciones y recarga `datos.sql` solo en esa instancia para comprobar que no duplica filas. Al salir elimina exclusivamente los recursos recién creados. Las credenciales y el puerto de la integración aislada prevalecen sobre cualquier configuración local de la aplicación.
 
-No se modificaron el experimento ML, sus datos ni resultados. `git diff --exit-code HEAD -- sqliML.ipynb ejecutar_ml.py requirements-ml.txt data results` terminó con código 0. No se ejecutó el experimento. Las plantillas vulnerables y los archivos previos fuera de banda permanecen intactos y no se activaron sus servicios. No se ejecutaron escáneres ni demostraciones de explotación.
+Las plantillas vulnerables y los archivos previos fuera de banda permanecen intactos y no se activaron sus servicios. No se ejecutaron escáneres ni demostraciones de explotación.
 
 ## Comprobaciones ejecutadas
 

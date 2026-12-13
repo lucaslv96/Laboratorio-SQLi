@@ -25,7 +25,7 @@ Las diez plantillas `consultas/*/*.sql` son idénticas byte a byte a las encontr
 
 No se modificaron `database/conexion.py`, los scripts de datos/inicialización ni las dependencias. `database/datos.sql` ya aparecía modificado en Git antes de esta revisión. Los archivos previos `fuera_banda/` y `database/fuera_banda.sql` se conservaron intactos y quedaron desconectados de la aplicación y del arranque. No se eliminaron contenedores huérfanos ni registros de funciones del volumen previo. No se añadieron receptores, escáneres ni clientes de explotación.
 
-Se compararon SHA-256 antes y después de 16 archivos del experimento ML: notebook, lanzador, dependencias, datos y resultados. Todos permanecen intactos. Las evidencias históricas también se conservaron.
+Las evidencias históricas se conservaron.
 
 ## Ejecutado y validado
 
@@ -46,7 +46,7 @@ Comandos de pruebas desde `webPruebas/`, salvo indicación distinta:
 | Lectura de `VERSION()`, configuración y `SHOW GRANTS FOR CURRENT_USER()` | MySQL **8.4.13**, `local_infile=0`, `secure_file_priv="NULL"`, límite de sesión 4000 ms. Cuenta conectada `sqli_lab@%`: USAGE y SELECT sobre `sqli_laboratorio.*`. |
 | Compilación en memoria con `ast.parse` de 11 archivos Python web, excluyendo entorno y configuración privada | Sin errores de sintaxis. |
 | `git diff --check`, desde la raíz | Sin errores de espacios. |
-| Comparación contra la copia previa | 10 plantillas SQL y 16 archivos ML sin cambios. |
+| Comparación contra la copia previa | 10 plantillas SQL sin cambios. |
 
 La evidencia HTTP está en [http_normal_20261202.json](http_normal_20261202.json). Se verificaron los datos esperados: diez productos, diez usuarios y seis informes; producto 1, categoría perifericos, informe 1, usuario existente/inexistente, correos normales y búsquedas sin coincidencias. La integración también comprobó `O'Reilly` como texto literal exclusivamente en la consulta corregida.
 
