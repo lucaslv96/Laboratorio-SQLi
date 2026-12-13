@@ -68,6 +68,7 @@ class InyeccionAntesYDespuesTests(TestCase):
     # --- En banda mediante errores -------------------------------------------------
 
     def test_errores_comilla_rompe_la_sintaxis_solo_en_la_vulnerable(self):
+        """Errores: una comilla provoca el error 1064 solo en la vulnerable."""
         vulnerable = self.enviar("errores", "vulnerables", "'")
         self.assertTrue(vulnerable.get("error"))
         self.assertIn("1064", vulnerable["mensaje"])
@@ -77,6 +78,7 @@ class InyeccionAntesYDespuesTests(TestCase):
         self.assertEqual(corregida["mensaje"], "Registros encontrados: 0.")
 
     def test_errores_extractvalue_filtra_datos_en_el_mensaje(self):
+        """Errores: EXTRACTVALUE filtra el correo de ana en el mensaje de MySQL."""
         entrada = "1 AND EXTRACTVALUE(1, CONCAT(0x7e, (SELECT email FROM usuarios WHERE id=1)))"
         vulnerable = self.enviar("errores", "vulnerables", entrada)
         self.assertTrue(vulnerable.get("error"))
@@ -87,6 +89,7 @@ class InyeccionAntesYDespuesTests(TestCase):
         self.assertNotIn("ana@example.test", json.dumps(corregida))
 
     def test_errores_tautologia_devuelve_todos_los_productos(self):
+        """Tautología: «0 OR 1=1» devuelve los 10 productos en la vulnerable."""
         vulnerable = self.enviar("errores", "vulnerables", "0 OR 1=1")
         self.assertEqual(len(vulnerable["filas"]), 10)
         self.comprobar_corregida_como_dato("errores", "0 OR 1=1")
@@ -94,6 +97,7 @@ class InyeccionAntesYDespuesTests(TestCase):
     # --- En banda mediante UNION ---------------------------------------------------
 
     def test_union_extrae_nombres_y_saldos_de_usuarios(self):
+        """UNION: extrae nombres y saldos de los 10 usuarios."""
         entrada = "' UNION ALL SELECT nombre, saldo FROM usuarios -- "
         vulnerable = self.enviar("union", "vulnerables", entrada)
         self.assertEqual(dict(vulnerable["filas"]), USUARIOS)
@@ -101,6 +105,7 @@ class InyeccionAntesYDespuesTests(TestCase):
         self.comprobar_corregida_como_dato("union", entrada)
 
     def test_union_en_informes_revela_la_columna_secreto(self):
+        """UNION: revela la columna oculta «secreto» de los informes."""
         entrada = "0 UNION ALL SELECT titulo, secreto FROM informes"
         vulnerable = self.enviar("fuera_banda", "vulnerables", entrada)
         self.assertEqual({fila[1] for fila in vulnerable["filas"]}, SECRETOS)
@@ -110,6 +115,7 @@ class InyeccionAntesYDespuesTests(TestCase):
             self.assertNotIn(secreto, json.dumps(corregida))
 
     def test_union_por_formulario_html(self):
+        """UNION por el formulario HTML (POST convencional), no solo por la API."""
         entrada = "' UNION ALL SELECT nombre, email FROM usuarios -- "
         resultados = {}
         for version in ("vulnerables", "corregidas"):
@@ -123,6 +129,7 @@ class InyeccionAntesYDespuesTests(TestCase):
     # --- Ciega mediante condiciones booleanas --------------------------------------
 
     def test_booleana_condicion_inyectada_cambia_la_respuesta(self):
+        """Ciega booleana: la condición inyectada cambia «Registrado.»."""
         verdadera = "nadie' OR (SELECT nombre FROM usuarios WHERE id=1)='ana' -- "
         falsa = "nadie' OR (SELECT nombre FROM usuarios WHERE id=1)='otro' -- "
         self.assertEqual(self.enviar("booleana", "vulnerables", verdadera)["mensaje"], "Registrado.")
@@ -148,6 +155,7 @@ class InyeccionAntesYDespuesTests(TestCase):
         return extraido
 
     def test_booleana_extraccion_ciega_del_correo(self):
+        """Ciega booleana: reconstruye bruno@example.test carácter a carácter."""
         consulta = "SELECT email FROM usuarios WHERE id=2"
         self.assertEqual(self.extraer_a_ciegas("vulnerables", consulta, 18), "bruno@example.test")
         self.assertEqual(self.extraer_a_ciegas("corregidas", consulta, 18), "")
@@ -165,6 +173,7 @@ class InyeccionAntesYDespuesTests(TestCase):
         return statistics.median(tiempos)
 
     def test_temporal_sleep_solo_retrasa_la_vulnerable(self):
+        """Ciega temporal: SLEEP(0.6) retrasa solo la vulnerable (medianas)."""
         normal = "ana@example.test"
         retardo = ("ana@example.test' AND IF((SELECT nombre FROM usuarios WHERE id=1)='ana',"
                    "SLEEP(0.6),0)=0) -- ")
@@ -183,6 +192,7 @@ class InyeccionAntesYDespuesTests(TestCase):
     # --- Defensa en profundidad -----------------------------------------------------
 
     def test_sentencias_apiladas_no_modifican_datos_ni_en_la_vulnerable(self):
+        """Apiladas: «; DELETE» no borra nada ni en la vulnerable."""
         # La inyección existe, pero MULTI_STATEMENTS está desactivado y la cuenta
         # solo tiene SELECT: el intento de borrado falla en las dos versiones.
         entrada = "1; DELETE FROM productos"
@@ -195,6 +205,7 @@ class InyeccionAntesYDespuesTests(TestCase):
     # --- Coherencia con las entradas sugeridas en la interfaz -----------------------
 
     def test_entradas_sugeridas_en_la_interfaz(self):
+        """Las entradas sugeridas en la interfaz se comportan como se indica."""
         esperado = {
             "errores": lambda r: "1064" in r["mensaje"],
             "union": lambda r: len(r["filas"]) == 10,

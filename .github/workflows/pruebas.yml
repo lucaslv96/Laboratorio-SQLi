@@ -19,13 +19,27 @@ jobs:
         with:
           node-version: "22"
       - name: Dependencias
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements-dev.txt
       - name: Pruebas unitarias (dobles, sin MySQL)
         run: env -u SQLI_INTEGRACION python -B -m unittest discover -s tests -v
       - name: Pruebas JavaScript
         run: |
           node --check static/app.js
           node --check static/exportacion.js
+          node --check static/demo.js
           node tests/test_exportacion.js
       - name: MySQL aislado, integración e inyección antes/después
-        run: SQLI_TEST_PYTHON=python bash probar_mysql_aislado.sh
+        run: SQLI_TEST_PYTHON=python SQLI_INFORME_DIR=informe bash probar_mysql_aislado.sh
+      - name: Resumen de los ataques
+        if: always()
+        run: |
+          if [ -f informe/ataques.html ]; then
+            echo "Informe de ataques disponible en los artefactos de esta ejecución (informe-pruebas)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publicar informes HTML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-pruebas
+          path: webPruebas/informe/
+          if-no-files-found: ignore

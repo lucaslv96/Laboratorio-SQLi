@@ -29,7 +29,16 @@ printf 'Proyecto aislado: %s; MySQL en 127.0.0.1:%s\n' "$proyecto" "$puerto"
 trap limpiar EXIT
 compose_pruebas up -d --wait --wait-timeout 180 mysql
 SQLI_INTEGRACION=1 SQLI_TEST_DB_PORT="$puerto" "$python_pruebas" -B -m unittest discover -s tests -p test_integracion.py -v
-SQLI_INTEGRACION=1 SQLI_TEST_DB_PORT="$puerto" "$python_pruebas" -B -m unittest discover -s tests -p test_inyeccion.py -v
+if [[ -n "${SQLI_INFORME_DIR:-}" ]]; then
+    # Informes HTML (requiere requirements-dev.txt): matriz de ataques y detalle de pytest.
+    SQLI_INTEGRACION=1 SQLI_TEST_DB_PORT="$puerto" "$python_pruebas" -B -m pytest -v \
+        tests/test_inyeccion.py tests/test_catalogo_ataques.py \
+        --informe-ataques="$SQLI_INFORME_DIR/ataques.html" \
+        --html="$SQLI_INFORME_DIR/pruebas.html" --self-contained-html
+else
+    SQLI_INTEGRACION=1 SQLI_TEST_DB_PORT="$puerto" "$python_pruebas" -B -m unittest discover -s tests -p test_inyeccion.py -v
+    SQLI_INTEGRACION=1 SQLI_TEST_DB_PORT="$puerto" "$python_pruebas" -B -m unittest discover -s tests -p test_catalogo_ataques.py -v
+fi
 # Comprobar también que repetir los datos de ejemplo no duplica las filas.
 compose_pruebas exec -T mysql mysql --protocol=socket -uroot '-pRootSoloLaboratorio_2026!' < database/datos.sql
 SQLI_INTEGRACION=1 SQLI_TEST_DB_PORT="$puerto" "$python_pruebas" -B -m unittest discover -s tests -p test_integracion.py -k test_01_datos_iniciales -v
