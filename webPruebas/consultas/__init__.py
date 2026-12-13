@@ -34,9 +34,9 @@ CASOS = {
         "descripcion": "Consulta en banda: los resultados se devuelven en esta misma respuesta HTTP. La técnica fuera de banda queda fuera del alcance práctico de esta versión.",
         "correccion": "El identificador se pasa como parámetro y se compara como texto.",
         "prueba": {
-            "entrada": "1",
-            "vulnerables": "Se espera el título y el resumen del informe ficticio, en la propia respuesta.",
-            "corregidas": "Se espera el mismo informe para el identificador literal 1. No hay un canal fuera de banda.",
+            "entrada": "0 UNION ALL SELECT titulo, secreto FROM informes",
+            "vulnerables": "Se espera que UNION devuelva el título y la columna secreto de los seis informes ficticios, que la aplicación nunca muestra.",
+            "corregidas": "La entrada completa se compara como identificador literal: no se esperan filas. UNION no se ejecuta como SQL.",
         },
     },
     "booleana": {
